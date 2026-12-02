@@ -146,8 +146,9 @@ for (const type of Object.keys(TYPES)) {
 
 const manifest = {
   id: 'community.free.world-cinema',
-  version: '3.0.0',
+  version: '3.0.1',
   name: "Max's Movie Catalog",
+  logo: 'https://maxcodl.github.io/streaming-catalogue/logo.png',
   description: 'Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.',
   resources: ['catalog'],
   types: ['movie', 'series'],
