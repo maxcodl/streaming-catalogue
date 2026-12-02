@@ -297,53 +297,6 @@
       ]
     },
     {
-      "type": "movie",
-      "id": "max-anime",
-      "name": "Max's Anime",
-      "extra": [
-        {
-          "name": "genre",
-          "options": [
-            "Popular",
-            "Action",
-            "Adventure",
-            "Comedy",
-            "Drama",
-            "Fantasy",
-            "Horror",
-            "Mahou Shoujo",
-            "Mecha",
-            "Music",
-            "Mystery",
-            "Psychological",
-            "Romance",
-            "Sci-Fi",
-            "Slice of Life",
-            "Sports",
-            "Supernatural",
-            "Thriller",
-            "Fantasy + Slice of Life",
-            "Action + Fantasy",
-            "Adventure + Fantasy",
-            "Romance + Comedy",
-            "Romance + Slice of Life",
-            "Romance + Drama",
-            "Comedy + Slice of Life",
-            "Action + Sci-Fi",
-            "Mystery + Psychological",
-            "Action + Supernatural",
-            "Sports + Drama",
-            "Horror + Mystery"
-          ],
-          "isRequired": false
-        },
-        {
-          "name": "skip",
-          "isRequired": false
-        }
-      ]
-    },
-    {
       "type": "series",
       "id": "max-anime",
       "name": "Max's Anime",
