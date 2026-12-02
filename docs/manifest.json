@@ -1,8 +1,8 @@
 {
   "id": "community.free.world-cinema",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "name": "Max's Movie Catalog",
-  "description": "Popular and new Malayalam, Hindi, Tamil, English, Japanese and Korean titles. Lists only; streams come from your other add-ons.",
+  "description": "Popular, new and all-time iconic Malayalam, Hindi, Tamil, English, Japanese and Korean titles plus anime, with a decade picker. Lists only; streams come from your other add-ons.",
   "resources": [
     "catalog"
   ],
@@ -23,6 +23,27 @@
     },
     {
       "type": "movie",
+      "id": "ml-iconic",
+      "name": "Malayalam Iconic",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "movie",
       "id": "hi-popular",
       "name": "Hindi Popular"
     },
@@ -30,6 +51,27 @@
       "type": "movie",
       "id": "hi-new",
       "name": "Hindi New"
+    },
+    {
+      "type": "movie",
+      "id": "hi-iconic",
+      "name": "Hindi Iconic",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        }
+      ]
     },
     {
       "type": "movie",
@@ -43,6 +85,27 @@
     },
     {
       "type": "movie",
+      "id": "ta-iconic",
+      "name": "Tamil Iconic",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "movie",
       "id": "en-popular",
       "name": "English Popular"
     },
@@ -50,6 +113,27 @@
       "type": "movie",
       "id": "en-new",
       "name": "English New"
+    },
+    {
+      "type": "movie",
+      "id": "en-iconic",
+      "name": "English Iconic",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        }
+      ]
     },
     {
       "type": "movie",
@@ -63,6 +147,27 @@
     },
     {
       "type": "movie",
+      "id": "ja-iconic",
+      "name": "Japanese Iconic",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "movie",
       "id": "ko-popular",
       "name": "Korean Popular"
     },
@@ -70,6 +175,27 @@
       "type": "movie",
       "id": "ko-new",
       "name": "Korean New"
+    },
+    {
+      "type": "movie",
+      "id": "ko-iconic",
+      "name": "Korean Iconic",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        }
+      ]
     },
     {
       "type": "series",
@@ -80,6 +206,26 @@
       "type": "series",
       "id": "ja-series",
       "name": "Japanese Series"
+    },
+    {
+      "type": "series",
+      "id": "anime-popular",
+      "name": "Anime Popular"
+    },
+    {
+      "type": "series",
+      "id": "anime-new",
+      "name": "Anime New"
+    },
+    {
+      "type": "series",
+      "id": "anime-iconic",
+      "name": "Anime Iconic"
+    },
+    {
+      "type": "movie",
+      "id": "anime-movies",
+      "name": "Anime Movies"
     }
   ]
 }
