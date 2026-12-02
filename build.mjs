@@ -70,8 +70,8 @@ async function build(list) {
 
 const manifest = {
   id: 'community.free.world-cinema',
-  version: '1.0.0',
-  name: 'World Cinema Lists',
+  version: '1.0.1',
+  name: "Max's Movie Catalog",
   description: 'Popular and new Malayalam, Hindi, Tamil, English, Japanese and Korean titles. Lists only; streams come from your other add-ons.',
   resources: ['catalog'],
   types: ['movie', 'series'],

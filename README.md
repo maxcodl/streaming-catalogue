@@ -1,4 +1,4 @@
-# World Cinema Lists
+# Max's Movie Catalog
 
 Stremio / Nuvio catalog add-on. Popular and new Malayalam, Hindi, Tamil, English, Japanese and Korean movies, plus Korean and Japanese series. Refreshed daily from TMDB. Free on GitHub Pages.
 

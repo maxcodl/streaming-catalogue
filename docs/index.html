@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>World Cinema Lists</title>
+<title>Max's Movie Catalog</title>
 <style>
   :root { color-scheme: dark; --bg: #0e0f13; --fg: #e8e8ec; --dim: #9a9aa6; --accent: #7b5cff; }
   * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
 </head>
 <body>
 <header>
-  <h1>World Cinema Lists</h1>
+  <h1>Max's Movie Catalog</h1>
   <p>Popular and new Malayalam, Hindi, Tamil, English, Japanese and Korean titles. Updated daily. Lists only; streams come from your other add-ons.</p>
   <div class="btns">
     <a class="btn" id="install">Install in Stremio</a>
@@ -50,7 +50,7 @@
       sec.innerHTML = `<h2>${esc(c.name)}</h2><div class="row">` + metas.map(x =>
         `<a class="card" href="https://www.imdb.com/title/${esc(x.id)}/" target="_blank" rel="noopener">
            <img loading="lazy" src="${esc(x.poster)}" alt="">
-           <span>${esc(x.name)}</span><small>${esc(x.releaseInfo)}${x.imdbRating ? ' · ' + esc(x.imdbRating) : ''}</small>
+           <span>${esc(x.name)}</span><small>${esc(x.releaseInfo)}${x.imdbRating ? ' Â· ' + esc(x.imdbRating) : ''}</small>
          </a>`).join('') + '</div>';
     }
   });
