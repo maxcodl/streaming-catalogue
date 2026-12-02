@@ -1,0 +1,85 @@
+{
+  "id": "community.free.world-cinema",
+  "version": "1.0.0",
+  "name": "World Cinema Lists",
+  "description": "Popular and new Malayalam, Hindi, Tamil, English, Japanese and Korean titles. Lists only; streams come from your other add-ons.",
+  "resources": [
+    "catalog"
+  ],
+  "types": [
+    "movie",
+    "series"
+  ],
+  "catalogs": [
+    {
+      "type": "movie",
+      "id": "ml-popular",
+      "name": "Malayalam Popular"
+    },
+    {
+      "type": "movie",
+      "id": "ml-new",
+      "name": "Malayalam New"
+    },
+    {
+      "type": "movie",
+      "id": "hi-popular",
+      "name": "Hindi Popular"
+    },
+    {
+      "type": "movie",
+      "id": "hi-new",
+      "name": "Hindi New"
+    },
+    {
+      "type": "movie",
+      "id": "ta-popular",
+      "name": "Tamil Popular"
+    },
+    {
+      "type": "movie",
+      "id": "ta-new",
+      "name": "Tamil New"
+    },
+    {
+      "type": "movie",
+      "id": "en-popular",
+      "name": "English Popular"
+    },
+    {
+      "type": "movie",
+      "id": "en-new",
+      "name": "English New"
+    },
+    {
+      "type": "movie",
+      "id": "ja-popular",
+      "name": "Japanese Popular"
+    },
+    {
+      "type": "movie",
+      "id": "ja-new",
+      "name": "Japanese New"
+    },
+    {
+      "type": "movie",
+      "id": "ko-popular",
+      "name": "Korean Popular"
+    },
+    {
+      "type": "movie",
+      "id": "ko-new",
+      "name": "Korean New"
+    },
+    {
+      "type": "series",
+      "id": "ko-series",
+      "name": "Korean Series"
+    },
+    {
+      "type": "series",
+      "id": "ja-series",
+      "name": "Japanese Series"
+    }
+  ]
+}
