@@ -23,11 +23,13 @@ const LANGS = {
 };
 const DECADES = [2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950];
 const TYPES = { movie: ['Movies', 'movie', 'primary_release_date'], series: ['Series', 'tv', 'first_air_date'] };
+const MIN_VOTES = { ml: [25, 5], hi: [25, 5], ta: [25, 5] }; // regional catalogs have fewer TMDB votes
 
 // filter name -> [TMDB query, pages of 20]
-function filters(dateKey) {
+function filters(dateKey, minVotes = 200) {
   const f = {
     Popular: [{ sort_by: 'popularity.desc' }, 15],
+    'Top Rated': [{ sort_by: 'vote_average.desc', 'vote_count.gte': minVotes }, 15],
     New: [{ sort_by: `${dateKey}.desc`, [`${dateKey}.lte`]: today, 'vote_count.gte': 5 }, 10],
     Iconic: [{ sort_by: 'vote_count.desc' }, 15],
   };
@@ -62,6 +64,27 @@ const imdbId = (kind, id) => {
   if (!imdbCache.has(k)) imdbCache.set(k, tmdb(`/${kind}/${id}/external_ids`).then(x => x.imdb_id).catch(() => null));
   return imdbCache.get(k);
 };
+const recCache = new Map();
+const tmdbRecs = (kind, id) => {
+  const k = `${kind}/${id}`;
+  if (!recCache.has(k)) recCache.set(k, tmdb(`/${kind}/${id}/recommendations`, { page: 1 }).then(r => r.results || []).catch(() => []));
+  return recCache.get(k);
+};
+
+const tmdbToMeta = new Map(); // `${kind}:${tmdbId}` -> meta
+
+function toMeta(m, type, id) {
+  const date = m.release_date || m.first_air_date || '';
+  return {
+    id, type,
+    name: m.title || m.name,
+    poster: `https://image.tmdb.org/t/p/w342${m.poster_path}`,
+    background: m.backdrop_path && `https://image.tmdb.org/t/p/w1280${m.backdrop_path}`,
+    description: m.overview,
+    releaseInfo: date.slice(0, 4),
+    imdbRating: m.vote_average ? m.vote_average.toFixed(1) : undefined,
+  };
+}
 
 async function fetchMetas(type, q, pages) {
   const kind = TYPES[type][1];
@@ -76,16 +99,9 @@ async function fetchMetas(type, q, pages) {
   return results.flatMap((m, i) => {
     if (!ids[i] || !m.poster_path || seen.has(ids[i])) return [];
     seen.add(ids[i]);
-    const date = m.release_date || m.first_air_date || '';
-    return [{
-      id: ids[i], type,
-      name: m.title || m.name,
-      poster: `https://image.tmdb.org/t/p/w342${m.poster_path}`,
-      background: m.backdrop_path && `https://image.tmdb.org/t/p/w1280${m.backdrop_path}`,
-      description: m.overview,
-      releaseInfo: date.slice(0, 4),
-      imdbRating: m.vote_average ? m.vote_average.toFixed(1) : undefined,
-    }];
+    const meta = toMeta(m, type, ids[i]);
+    tmdbToMeta.set(`${kind}:${m.id}`, meta);
+    return [meta];
   });
 }
 
@@ -102,14 +118,16 @@ const ALL = 'All';
 const sortNames = Object.keys(filters('x'));
 const results = {}; // `${type}|${lang}|${sort}` -> metas
 const jobs = [];
-for (const [, [lang, langQ]] of Object.entries(LANGS))
-  for (const [type, [, , dateKey]] of Object.entries(TYPES))
-    for (const [sort, [q, pages]] of Object.entries(filters(dateKey))) {
+for (const [langCode, [lang, langQ]] of Object.entries(LANGS))
+  for (const [type, [, , dateKey]] of Object.entries(TYPES)) {
+    const minVotes = (MIN_VOTES[langCode] || [200, 100])[type === 'movie' ? 0 : 1];
+    for (const [sort, [q, pages]] of Object.entries(filters(dateKey, minVotes))) {
       const without = [langQ.without_genres, type === 'series' && '10764,10767'].filter(Boolean).join(',');
       const query = { ...langQ, ...q };
       if (without) query.without_genres = without; else delete query.without_genres;
       jobs.push({ key: `${type}|${lang}|${sort}`, type, query, pages });
     }
+  }
 
 await pool(jobs, 3, async ({ key, type, query, pages }) => {
   results[key] = await fetchMetas(type, query, pages);
@@ -143,7 +161,8 @@ await mkdir('docs', { recursive: true });
 await writeFile('docs/anime-map.json', JSON.stringify(animeMap));
 
 const ANI_QUERY = `query($p:Int,$g:[String],$f:[MediaFormat]){Page(page:$p,perPage:50){pageInfo{hasNextPage}
-  media(type:ANIME,isAdult:false,genre_in:$g,format_in:$f,sort:POPULARITY_DESC){id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore}}}`;
+  media(type:ANIME,isAdult:false,genre_in:$g,format_in:$f,sort:POPULARITY_DESC){id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore
+    recommendations(sort:RATING_DESC,perPage:15){nodes{mediaRecommendation{id}}}}}}`;
 async function anilist(variables) {
   for (let i = 0; ; i++) {
     const r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -154,6 +173,7 @@ async function anilist(variables) {
   }
 }
 const animeResults = {}; // `${type}|${option}` -> metas
+const related = {}; // imdbId -> [recImdbId, ...]
 for (const type of Object.keys(TYPES))
   for (const opt of animeOptions) {
     const seen = new Set(), metas = [];
@@ -166,6 +186,10 @@ for (const type of Object.keys(TYPES))
         metas.push({ id, type, name: m.title.english || m.title.romaji, poster: m.coverImage.extraLarge, background: m.bannerImage || undefined,
           description: (m.description || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
           releaseInfo: String(m.startDate?.year || ''), imdbRating: m.averageScore ? (m.averageScore / 10).toFixed(1) : undefined });
+        if (!related[id]) {
+          const recs = [...new Set((m.recommendations?.nodes || []).map(n => animeMap[n.mediaRecommendation?.id]).filter(r => r && r !== id))];
+          if (recs.length) related[id] = recs;
+        }
       }
       if (!page.pageInfo.hasNextPage) break;
     }
@@ -173,18 +197,192 @@ for (const type of Object.keys(TYPES))
     console.log(`anime ${type} ${opt}: ${metas.length}`);
   }
 
+// ---- Personalised picks & watched list from Trakt + AniList ----
+const TRAKT_KEY = process.env.TRAKT_CLIENT_ID;
+const TRAKT_USER = process.env.TRAKT_USER;
+const ANILIST_USER = process.env.ANILIST_USER;
+const BOOST_LANGS = new Set(['ml', 'hi', 'ta', 'en', 'ja', 'ko']);
+
+async function traktAll(path) {
+  const headers = { 'trakt-api-version': '2', 'trakt-api-key': TRAKT_KEY, 'User-Agent': 'MaxMovieCatalog/1.0' };
+  const items = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    let res;
+    for (let i = 0; ; i++) {
+      res = await fetch(`https://api.trakt.tv/users/${encodeURIComponent(TRAKT_USER)}/${path}?page=${page}&limit=100`, { headers }).catch(() => null);
+      if (res?.ok) break;
+      if (i > 4 || (res && res.status !== 429 && res.status < 500)) throw new Error(`Trakt ${res?.status} ${path}`);
+      await new Promise(s => setTimeout(s, 1500 * (i + 1)));
+    }
+    pages = Number(res.headers.get('x-pagination-page-count')) || 1;
+    items.push(...await res.json());
+  }
+  return items;
+}
+
+async function anilistUserEntries() {
+  const query = `query($u:String){MediaListCollection(userName:$u,type:ANIME){lists{entries{mediaId status score(format:POINT_10)}}}}`;
+  const r = await fetch('https://graphql.anilist.co', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query, variables: { u: ANILIST_USER } }),
+  });
+  if (!r.ok) throw new Error(`AniList user ${r.status}`);
+  const j = await r.json();
+  return (j.data?.MediaListCollection?.lists || []).flatMap(l => l.entries || []);
+}
+
+async function buildPicksAndWatched(animeMap) {
+  const watchedImdb = new Set();
+  const watchedTmdb = new Set();
+  const watchedSeedCandidates = new Set();
+  const ratings = new Map();
+
+  if (TRAKT_KEY && TRAKT_USER) {
+    const [wMovies, wShows, rItems] = await Promise.all([
+      traktAll('watched/movies'),
+      traktAll('watched/shows'),
+      traktAll('ratings'),
+    ]);
+    for (const [kind, list, field] of [['movie', wMovies, 'movie'], ['tv', wShows, 'show']]) {
+      for (const x of list) {
+        const ids = x[field]?.ids;
+        if (ids?.imdb) watchedImdb.add(ids.imdb);
+        if (ids?.tmdb) {
+          const key = `${kind}:${ids.tmdb}`;
+          watchedTmdb.add(key);
+          watchedSeedCandidates.add(key);
+        }
+      }
+    }
+    for (const r of rItems) {
+      if (r.type !== 'movie' && r.type !== 'show') continue;
+      const kind = r.type === 'show' ? 'tv' : 'movie';
+      const ids = r[r.type]?.ids;
+      if (ids?.tmdb) ratings.set(`${kind}:${ids.tmdb}`, r.rating);
+    }
+  }
+
+  if (ANILIST_USER) {
+    const entries = await anilistUserEntries();
+    const byMedia = new Map();
+    for (const e of entries) {
+      if (e.status === 'PLANNING') continue;
+      const prev = byMedia.get(e.mediaId);
+      if (!prev || e.score > prev.score || (prev.status === 'DROPPED' && e.status !== 'DROPPED')) byMedia.set(e.mediaId, e);
+    }
+    const resolved = [];
+    await pool([...byMedia.values()], 15, async e => {
+      const imdb = animeMap[e.mediaId];
+      if (!imdb) return;
+      watchedImdb.add(imdb);
+      const found = await tmdb(`/find/${imdb}`, { external_source: 'imdb_id' }).catch(() => null);
+      if (!found) return;
+      for (const m of found.movie_results || []) watchedTmdb.add(`movie:${m.id}`);
+      for (const t of found.tv_results || []) watchedTmdb.add(`tv:${t.id}`);
+      const primary = found.tv_results?.[0] ? ['tv', found.tv_results[0].id] : found.movie_results?.[0] ? ['movie', found.movie_results[0].id] : null;
+      if (primary) resolved.push({ key: `${primary[0]}:${primary[1]}`, status: e.status, score: e.score });
+    });
+    for (const { key, status, score } of resolved) {
+      if (status === 'DROPPED') continue;
+      watchedSeedCandidates.add(key);
+      if (score > 0) ratings.set(key, Math.max(ratings.get(key) ?? 0, score));
+    }
+  }
+
+  const seeds = [];
+  const seedKeys = new Set(watchedSeedCandidates);
+  for (const [k, r] of ratings) if (r >= 7) seedKeys.add(k);
+  for (const key of seedKeys) {
+    const rating = ratings.get(key);
+    if (rating != null && rating < 7) continue;
+    const [kind, id] = key.split(':');
+    seeds.push({ kind, id, weight: rating != null ? rating - 5 : 1 });
+  }
+  console.log(`picks: ${seeds.length} seeds, ${watchedImdb.size} watched imdb ids`);
+
+  const scores = new Map();
+  await pool(seeds, 10, async ({ kind, id, weight }) => {
+    const [rec, sim] = await Promise.all([
+      tmdbRecs(kind, id),
+      tmdb(`/${kind}/${id}/similar`, { page: 1 }).then(r => r.results || []).catch(() => []),
+    ]);
+    const fromSeed = new Map();
+    for (const c of [...rec, ...sim]) {
+      if (c.poster_path && !c.adult && !watchedTmdb.has(`${kind}:${c.id}`) && !fromSeed.has(c.id)) fromSeed.set(c.id, c);
+    }
+    for (const [cid, item] of fromSeed) {
+      const k = `${kind}:${cid}`;
+      const cur = scores.get(k);
+      if (cur) cur.score += weight;
+      else scores.set(k, { kind, item, score: weight });
+    }
+  });
+
+  const ranked = [...scores.values()].map(c => ({
+    ...c,
+    score: c.score * (BOOST_LANGS.has(c.item.original_language) ? 1.2 : 1) * ((c.item.vote_count || 0) < 50 ? 0.5 : 1),
+  })).sort((a, b) => b.score - a.score || (b.item.vote_count || 0) - (a.item.vote_count || 0));
+
+  const picks = { movie: [], series: [] };
+  const seenImdb = new Set();
+  for (const kind of ['movie', 'tv']) {
+    const type = kind === 'tv' ? 'series' : 'movie';
+    const top = ranked.filter(c => c.kind === kind).slice(0, 140);
+    const imdbIds = await Promise.all(top.map(c => imdbId(kind, c.item.id)));
+    for (let i = 0; i < top.length && picks[type].length < PAGE; i++) {
+      const id = imdbIds[i];
+      if (!id || watchedImdb.has(id) || seenImdb.has(id)) continue;
+      seenImdb.add(id);
+      const meta = toMeta(top[i].item, type, id);
+      tmdbToMeta.set(`${kind}:${top[i].item.id}`, meta);
+      picks[type].push(meta);
+    }
+  }
+  console.log(`picks output: movie=${picks.movie.length}, series=${picks.series.length}`);
+  return { picks, watched: [...watchedImdb].sort() };
+}
+
+const { picks, watched } = await buildPicksAndWatched(animeMap);
+await writeFile('docs/watched.json', JSON.stringify(watched));
+
+// Build related.json (TMDB recommendations within our catalog + AniList recs) & titles.json
+console.log(`related: fetching TMDB recs for ${tmdbToMeta.size} titles...`);
+await pool([...tmdbToMeta.entries()], 25, async ([key, meta]) => {
+  if (related[meta.id]?.length >= 6) return;
+  const [kind, tid] = key.split(':');
+  const recs = await tmdbRecs(kind, tid);
+  const ids = [...new Set(recs.map(r => tmdbToMeta.get(`${kind}:${r.id}`)?.id).filter(r => r && r !== meta.id))].slice(0, 18);
+  if (ids.length) related[meta.id] = ids;
+});
+const titles = {};
+for (const list of [...Object.values(results), ...Object.values(animeResults), picks.movie, picks.series]) {
+  for (const m of list) titles[m.id] ??= [m.type, m.name, m.poster, m.releaseInfo, m.imdbRating];
+}
+await writeFile('docs/related.json', JSON.stringify(related));
+await writeFile('docs/titles.json', JSON.stringify(titles));
+
+async function writePages(dir, metas, prefix = '') {
+  for (let skip = 0; skip < Math.max(metas.length, 1); skip += PAGE) {
+    const body = JSON.stringify({ metas: metas.slice(skip, skip + PAGE) });
+    const file = prefix ? `${dir}/${prefix}${skip ? `&skip=${skip}` : ''}.json` : (skip ? `${dir}/skip=${skip}.json` : `${dir}.json`);
+    await writeFile(file, body);
+  }
+}
+
 await rm('docs/catalog', { recursive: true, force: true });
 for (const type of Object.keys(TYPES)) {
   const dir = `docs/catalog/${type}/max-anime`;
   await mkdir(dir, { recursive: true });
   for (const opt of animeOptions) {
     const metas = animeResults[`${type}|${opt}`];
-    for (let skip = 0; skip < Math.max(metas.length, 1); skip += PAGE) {
-      const body = JSON.stringify({ metas: metas.slice(skip, skip + PAGE) });
-      await writeFile(`${dir}/genre=${opt}${skip ? `&skip=${skip}` : ''}.json`, body);
-      if (opt === 'Popular') await writeFile(skip ? `${dir}/skip=${skip}.json` : `${dir}.json`, body);
-    }
+    await writePages(dir, metas, `genre=${opt}`);
+    if (opt === 'Popular') await writePages(dir, metas);
   }
+}
+for (const type of Object.keys(TYPES)) {
+  const dir = `docs/catalog/${type}/max-picks`;
+  await mkdir(dir, { recursive: true });
+  await writePages(dir, picks[type]);
 }
 const options = [ALL, ...langNames].flatMap(l => sortNames.map(s => `${l} - ${s}`));
 for (const type of Object.keys(TYPES)) {
@@ -193,18 +391,14 @@ for (const type of Object.keys(TYPES)) {
   for (const opt of options) {
     const [lang, sort] = opt.split(' - ');
     const metas = results[`${type}|${lang}|${sort}`];
-    const isDefault = lang === ALL && sort === 'Popular';
-    for (let skip = 0; skip < Math.max(metas.length, 1); skip += PAGE) {
-      const body = JSON.stringify({ metas: metas.slice(skip, skip + PAGE) });
-      await writeFile(`${dir}/genre=${opt}${skip ? `&skip=${skip}` : ''}.json`, body);
-      if (isDefault) await writeFile(skip ? `${dir}/skip=${skip}.json` : `${dir}.json`, body);
-    }
+    await writePages(dir, metas, `genre=${opt}`);
+    if (lang === ALL && sort === 'Popular') await writePages(dir, metas);
   }
 }
 
 const manifest = {
   id: 'community.free.world-cinema',
-  version: '3.1.0',
+  version: '3.2.0',
   name: "Max's Movie Catalog",
   logo: 'https://maxcodl.github.io/streaming-catalogue/logo.png',
   description: 'Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.',
@@ -213,6 +407,7 @@ const manifest = {
   catalogs: Object.keys(TYPES).flatMap(type => [
     { type, id: ID, name: "Max's Catalog", extra: [{ name: 'genre', options, isRequired: false }, { name: 'skip', isRequired: false }] },
     { type, id: 'max-anime', name: "Max's Anime", extra: [{ name: 'genre', options: animeOptions, isRequired: false }, { name: 'skip', isRequired: false }] },
+    { type, id: 'max-picks', name: "Max's Picks", extra: [{ name: 'skip', isRequired: false }] },
   ]),
 };
 await writeFile('docs/manifest.json', JSON.stringify(manifest, null, 2));

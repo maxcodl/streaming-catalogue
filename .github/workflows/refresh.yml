@@ -24,6 +24,9 @@ jobs:
       - run: node build.mjs
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_USER: ${{ secrets.TRAKT_USER }}
+          ANILIST_USER: ${{ secrets.ANILIST_USER }}
       # Daily commit keeps the repo active, so GitHub never pauses the schedule.
       - run: |
           git config user.name github-actions

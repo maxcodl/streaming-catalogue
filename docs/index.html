@@ -86,6 +86,7 @@
   .card .cap { position: absolute; inset: auto 0 0; padding: 28px 8px 8px; font-size: 13px; font-weight: 800; line-height: 1.25; background: linear-gradient(#0000, #000e); opacity: 0; transition: opacity .25s; }
   .card .cap small { color: var(--dim); font-weight: 700; }
   .card:hover .cap, .card:focus-visible .cap { opacity: 1; }
+  .card .tick { position: absolute; top: 6px; right: 6px; z-index: 2; width: 22px; height: 22px; border-radius: 999px; background: #0b0b0dd9; color: #46d369; border: 1.5px solid #46d369; display: grid; place-items: center; pointer-events: none; }
   .status { text-align: center; color: var(--dim); padding: 10px 0 60px; font-weight: 700; }
 
   .detail { padding: 0 4vw 60px; display: grid; grid-template-columns: 2fr 1fr; gap: 32px; animation: rise .6s var(--ease) both .1s; }
@@ -144,8 +145,8 @@
 <div id="detailView" hidden></div>
 
 <script>
-const LANGS = { all: 'All', ml: 'Malayalam', hi: 'Hindi', ta: 'Tamil', en: 'English', ja: 'Japanese', ko: 'Korean', anime: 'Anime' };
-const SORTS = ['Popular', 'New', 'Iconic', '2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
+const LANGS = { all: 'All', picks: 'For you', ml: 'Malayalam', hi: 'Hindi', ta: 'Tamil', en: 'English', ja: 'Japanese', ko: 'Korean', anime: 'Anime' };
+const SORTS = ['Popular', 'Top Rated', 'New', 'Iconic', '2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
 const TYPES = { movie: 'Movies', series: 'Series' };
 const BATCH = 60;
 
@@ -166,12 +167,17 @@ addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
 const ICON_INFO = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>';
+const ICON_TICK = '<span class="tick" title="Watched" aria-label="Watched"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>';
 const known = {};
+let watchedSet = new Set();
+const watchedReady = fetch('watched.json').then(r => r.ok ? r.json() : []).then(ids => { watchedSet = new Set(ids); }).catch(() => {});
 
 // One page (100 titles) of one catalog file, same paths Stremio uses.
 const pageCache = {};
 function page(type, lang, sort, skip) {
-  const url = `catalog/${type}/max/genre=${LANGS[lang]} - ${sort}${skip ? `&skip=${skip}` : ''}.json`.replace(/ /g, '%20');
+  const url = lang === 'picks'
+    ? `catalog/${type}/max-picks${skip ? `/skip=${skip}` : ''}.json`
+    : `catalog/${type}/max/genre=${LANGS[lang]} - ${sort}${skip ? `&skip=${skip}` : ''}.json`.replace(/ /g, '%20');
   return pageCache[url] ??= fetch(url).then(r => r.ok ? r.json() : { metas: [] }).then(j => j.metas).catch(() => []);
 }
 
@@ -184,8 +190,9 @@ const ANI_QUERY = `query($p:Int,$g:[String],$f:[MediaFormat],$s:[MediaSort],$sn:
     id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore}}}`;
 async function aniPage(type, genres, sort, n) {
   const v = { p: n, g: genres, f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'], s: ['POPULARITY_DESC'] };
-  if (sort === 'New') { v.s = ['START_DATE_DESC']; v.sn = 'NOT_YET_RELEASED'; }
-  else if (sort === 'Iconic') { v.s = ['SCORE_DESC']; v.pg = 20000; }
+  if (sort === 'Top Rated') { v.s = ['SCORE_DESC']; v.pg = 5000; }
+  else if (sort === 'New') { v.s = ['START_DATE_DESC']; v.sn = 'NOT_YET_RELEASED'; }
+  else if (sort === 'Iconic') { v.s = ['FAVOURITES_DESC']; v.pg = 10000; }
   else if (/^\d{4}s$/.test(sort)) { const d = +sort.slice(0, 4); v.a = d * 10000; v.b = (d + 10) * 10000; }
   const [map, r] = await Promise.all([loadAnimeMap(), fetch('https://graphql.anilist.co', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: ANI_QUERY, variables: v }),
@@ -220,7 +227,7 @@ function setHero(m, full, again) {
     <div class="btns">${watchButtons(m)}${full ? '' : `<a class="btn info" href="${pageUrl(m)}">${ICON_INFO}More info</a>`}</div>`;
 }
 
-const cardHtml = (m, i) => `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}"><img loading="lazy" src="${esc(m.poster)}" alt="" onload="this.classList.add('ok')"><span class="cap">${esc(m.name)}<br><small>${esc(m.releaseInfo)}${m.imdbRating ? ' &middot; ' + esc(m.imdbRating) : ''}</small></span></a>`;
+const cardHtml = (m, i) => `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}">${watchedSet.has(m.id) ? ICON_TICK : ''}<img loading="lazy" src="${esc(m.poster)}" alt="" onload="this.classList.add('ok')"><span class="cap">${esc(m.name)}<br><small>${esc(m.releaseInfo)}${m.imdbRating ? ' &middot; ' + esc(m.imdbRating) : ''}</small></span></a>`;
 
 // ---- Browse: filters + endless grid ----
 const state = { lang: 'all', type: 'movie', sort: 'Popular', genres: [] };
@@ -234,8 +241,10 @@ function chips(el, items, current, cls, onPick) {
 
 function drawFilters() {
   chips(document.getElementById('langChips'), Object.entries(LANGS), state.lang, '', k => pick({ lang: k }));
-  chips(document.getElementById('sortChips'),
-    [...Object.entries(TYPES).map(([k, v]) => [k, v]), ['|'], ...SORTS.map(s => [s, s])],
+  const sortItems = state.lang === 'picks'
+    ? Object.entries(TYPES).map(([k, v]) => [k, v])
+    : [...Object.entries(TYPES).map(([k, v]) => [k, v]), ['|'], ...SORTS.map(s => [s, s])];
+  chips(document.getElementById('sortChips'), sortItems,
     null, '', k => TYPES[k] ? pick({ type: k }) : pick({ sort: k }));
   document.querySelectorAll('#sortChips .chip').forEach(b => {
     b.classList.toggle('on', b.dataset.k === state.type || b.dataset.k === state.sort);
@@ -249,7 +258,9 @@ function drawFilters() {
   g.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.k ? state.genres.includes(b.dataset.k) : !state.genres.length));
 }
 
-const stateHash = () => `#${state.lang}/${state.type}/${state.sort}${state.lang === 'anime' && state.genres.length ? '/' + encodeURIComponent(state.genres.join('+')) : ''}`;
+const stateHash = () => state.lang === 'picks'
+  ? `#picks/${state.type}`
+  : `#${state.lang}/${state.type}/${state.sort}${state.lang === 'anime' && state.genres.length ? '/' + encodeURIComponent(state.genres.join('+')) : ''}`;
 function pick(change) {
   Object.assign(state, change);
   if (state.lang !== 'anime') state.genres = [];
@@ -280,7 +291,7 @@ async function more(first) {
   if (f.busy || (f.done && !f.buffer.length)) return;
   f.busy = true;
   while (f.buffer.length < BATCH && !f.done) {
-    const { metas, done } = await f.next();
+    const [{ metas, done }] = await Promise.all([f.next(), watchedReady]);
     if (f !== feed) return;
     f.done = done;
     for (const m of metas) if (!f.seen.has(m.id)) { f.seen.add(m.id); known[m.id] ??= m; f.buffer.push(m); }
@@ -300,6 +311,41 @@ const nearBottom = () => !document.getElementById('browse').hidden && innerHeigh
 addEventListener('scroll', () => { if (feed && nearBottom()) more(); }, { passive: true });
 
 // ---- Title page: our data first, then cast, runtime and trailer from Cinemeta ----
+let relatedMap, titleIndex, relatedReady;
+const loadRelated = () => relatedReady ??= Promise.all([
+  fetch('related.json').then(r => r.ok ? r.json() : {}).then(d => relatedMap = d).catch(() => relatedMap = {}),
+  fetch('titles.json').then(r => r.ok ? r.json() : {}).then(d => titleIndex = d).catch(() => titleIndex = {}),
+]);
+function titleCard(id) {
+  if (known[id]) return known[id];
+  const t = titleIndex?.[id];
+  return t ? (known[id] = { id, type: t[0], name: t[1], poster: t[2], releaseInfo: t[3], imdbRating: t[4] }) : null;
+}
+async function getRelated(type, id, genres) {
+  await loadRelated();
+  const seen = new Set([id]), out = [];
+  const push = x => { if (x && x.poster && !seen.has(x.id)) { seen.add(x.id); known[x.id] ??= x; out.push(x); } };
+  for (const rid of relatedMap[id] || []) push(titleCard(rid));
+  if (out.length < 6) {
+    const map = await loadAnimeMap();
+    const aniId = Object.keys(map).find(k => map[k] === id);
+    if (aniId) {
+      const q = `query($id:Int){Media(id:$id){recommendations(sort:RATING_DESC,perPage:18){nodes{mediaRecommendation{id format title{english romaji} coverImage{extraLarge} startDate{year} averageScore}}}}}`;
+      const r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q, variables: { id: +aniId } }) }).then(x => x.json()).catch(() => null);
+      for (const n of r?.data?.Media?.recommendations?.nodes || []) {
+        const a = n.mediaRecommendation, imdb = a && map[a.id];
+        if (imdb && a.coverImage?.extraLarge) push({ id: imdb, type: a.format === 'MOVIE' ? 'movie' : 'series', name: a.title.english || a.title.romaji,
+          poster: a.coverImage.extraLarge, releaseInfo: String(a.startDate?.year || ''), imdbRating: a.averageScore ? (a.averageScore / 10).toFixed(1) : undefined });
+      }
+    }
+  }
+  if (out.length < 6 && genres?.length) {
+    const cm = await fetch(`https://v3-cinemeta.strem.io/catalog/${type}/top/genre=${encodeURIComponent(genres[0])}.json`).then(r => r.json()).catch(() => null);
+    for (const x of cm?.metas || []) push({ id: x.id, type: x.type || type, name: x.name, poster: x.poster, background: x.background, description: x.description, releaseInfo: x.releaseInfo, imdbRating: x.imdbRating });
+  }
+  return out.slice(0, 18);
+}
+
 let browseScroll = 0;
 async function renderDetail(type, id) {
   const view = document.getElementById('detailView');
@@ -310,7 +356,7 @@ async function renderDetail(type, id) {
   let m = { type, id, name: '', ...known[id] };
   setHero(m, true);
   try {
-    const r = await fetch(`https://v3-cinemeta.strem.io/meta/${type}/${id}.json`).then(r => r.json());
+    const [r] = await Promise.all([fetch(`https://v3-cinemeta.strem.io/meta/${type}/${id}.json`).then(r => r.json()), watchedReady]);
     if (r.meta) m = { ...r.meta, ...Object.fromEntries(Object.entries(known[id] || {}).filter(([, v]) => v)), logo: r.meta.logo, runtime: r.meta.runtime, type, id };
   } catch {}
   if (location.hash !== `#/${type}/${id}`) return;
@@ -319,9 +365,10 @@ async function renderDetail(type, id) {
   const people = [['Genres', m.genres], ['Director', m.director], ['Cast', m.cast]]
     .filter(([, v]) => v?.length).map(([k, v]) => `<h3>${k}</h3><div class="people">${v.slice(0, 8).map(esc).join(', ')}</div>`).join('');
   const yt = m.trailers?.[0]?.source;
-  const similar = Object.values(known).filter(x => x.type === type && x.id !== id).slice(0, 18);
+  const similar = await getRelated(type, id, m.genres);
+  if (location.hash !== `#/${type}/${id}`) return;
   view.innerHTML = `<div class="detail"><div>${yt ? `<h3>Trailer</h3><iframe class="trailer" src="https://www.youtube-nocookie.com/embed/${esc(yt)}" allowfullscreen loading="lazy"></iframe>` : ''}</div><div>${people}</div></div>` +
-    (similar.length ? `<div class="more"><h2>More to watch</h2><div class="grid">${similar.map(cardHtml).join('')}</div></div>` : '');
+    (similar.length ? `<div class="more"><h2>More like this</h2><div class="grid">${similar.map(cardHtml).join('')}</div></div>` : '');
 }
 
 let lastHash = '';
