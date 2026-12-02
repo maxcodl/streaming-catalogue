@@ -28,7 +28,7 @@
   .drop a, .drop button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 14px; }
   .drop a:hover, .drop button:hover { background: #ffffff14; }
 
-  .hero { position: relative; min-height: 78vh; display: flex; align-items: flex-end; padding: 0 4vw 12vh; background: #111 center/cover no-repeat; }
+  .hero { position: relative; min-height: 78vh; display: flex; align-items: flex-end; padding: 0 4vw 12vh; background: #111 var(--wide) center/cover no-repeat; }
   .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0b0de6 0%, #0b0b0d66 45%, #0000 70%), linear-gradient(#0000 60%, var(--bg)); }
   .hero > div { position: relative; z-index: 1; max-width: 600px; }
   .hero h1 { font-size: clamp(30px, 5vw, 56px); line-height: 1.05; margin: 0 0 10px; }
@@ -67,12 +67,31 @@
   .back { margin-bottom: 14px; }
 
   @media (max-width: 760px) {
-    :root { --card: 110px; }
-    nav { gap: 14px; }
-    .hero { min-height: 62vh; }
-    .btn { padding: 9px 14px; }
+    :root { --card: 108px; }
+    /* Two-line top bar: logo + menu, then swipeable tabs */
+    nav { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px 6px; background: #0b0b0de6; }
+    .logo { font-size: 18px; flex: 1; }
+    .tabs { order: 3; flex: 0 0 100%; gap: 16px; padding-bottom: 4px; }
+    .tabs a { font-size: 15px; padding: 4px 0; }
+    /* Hero: picture on top, text at the bottom, readable over any image */
+    .hero { min-height: 78vh; padding: 0 16px 9vh; text-align: center; justify-content: center; background-image: var(--tall); background-position: center top; }
+    .hero::after { background: linear-gradient(#0b0b0d55 0%, #0000 30%, #0b0b0dcc 65%, var(--bg)); }
+    .hero > div { max-width: 100%; }
+    .hero img.logoimg { margin: 0 auto 12px; max-height: 110px; }
+    .hero h1 { font-size: 30px; }
+    .hero p { font-size: 14px; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btns .btn { justify-content: center; padding: 12px 8px; font-size: 14px; }
+    .btns .btn.info { grid-column: span 2; }
+    .btns .btn.info + .btn.info { grid-column: auto; }
+    .btns:has(.btn.info + .btn.info) .btn.info { grid-column: auto; }
+    .back { position: fixed; top: 92px; left: 12px; z-index: 9; }
+    main { margin-top: -5vh; }
+    h2 { font-size: 17px; margin: 0 16px 4px; }
+    .row { padding: 8px 16px 12px; gap: 6px; }
+    .card:hover, .card:focus-visible { transform: none; }
     .arrow { display: none; }
-    .detail { grid-template-columns: 1fr; }
+    .detail { grid-template-columns: 1fr; padding: 0 16px 40px; gap: 16px; margin-top: 0; }
   }
 </style>
 </head>
@@ -141,7 +160,9 @@ const pageUrl = m => `#/${m.type}/${m.id}`;
 
 function setHero(m, full) {
   const hero = document.getElementById('hero');
-  hero.style.backgroundImage = m.background ? `url("${m.background}")` : '';
+  // Wide picture on computers, tall poster (sharper size) on phones
+  hero.style.setProperty('--wide', m.background ? `url("${m.background}")` : 'none');
+  hero.style.setProperty('--tall', m.poster ? `url("${m.poster.replace('/w342/', '/w780/')}")` : 'var(--wide)');
   const head = m.logo ? `<img class="logoimg" src="${esc(m.logo)}" alt="${esc(m.name)}" onerror="this.outerHTML='<h1>'+this.alt+'</h1>'">` : `<h1>${esc(m.name)}</h1>`;
   hero.firstElementChild.innerHTML = (full ? '<a class="ghost back" href="javascript:history.back()">&larr; Back</a>' : '') +
     `${head}<div class="meta">${metaLine(m)}</div><p class="${full ? '' : 'clamp'}">${esc(m.description)}</p>
