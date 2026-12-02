@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stremio deep-link test</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; background: #111; color: #eee; }
+  h1 { font-size: 20px; }
+  p { color: #aaa; }
+  a.t { display: block; margin: 14px 0 4px; padding: 14px; border-radius: 10px; background: #7b5bf5; color: #fff; text-decoration: none; font-weight: 600; }
+  code { display: block; font-size: 13px; color: #9ad; word-break: break-all; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<h1>Stremio deep-link test (The Shawshank Redemption)</h1>
+<p>Close Stremio, then tap each button. Note which one opens the movie page and which lands on Home.</p>
+
+<a class="t" href="stremio:///detail/movie/tt0111161">1. Current site form (3 slashes, no video id)</a>
+<code>stremio:///detail/movie/tt0111161</code>
+
+<a class="t" href="stremio:///detail/movie/tt0111161/tt0111161">2. 3 slashes + repeated id</a>
+<code>stremio:///detail/movie/tt0111161/tt0111161</code>
+
+<a class="t" href="stremio://detail/movie/tt0111161/tt0111161">3. 2 slashes + repeated id</a>
+<code>stremio://detail/movie/tt0111161/tt0111161</code>
+
+</body>
+</html>
