@@ -1,8 +1,8 @@
 {
   "id": "community.free.world-cinema",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "name": "Max's Movie Catalog",
-  "description": "Popular, new and all-time iconic Malayalam, Hindi, Tamil, English, Japanese and Korean titles plus anime, with a decade picker. Lists only; streams come from your other add-ons.",
+  "description": "Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.",
   "resources": [
     "catalog"
   ],
@@ -13,22 +13,15 @@
   "catalogs": [
     {
       "type": "movie",
-      "id": "ml-popular",
-      "name": "Malayalam Popular"
-    },
-    {
-      "type": "movie",
-      "id": "ml-new",
-      "name": "Malayalam New"
-    },
-    {
-      "type": "movie",
-      "id": "ml-iconic",
-      "name": "Malayalam Iconic",
+      "id": "ml-movie",
+      "name": "Malayalam Movies",
       "extra": [
         {
           "name": "genre",
           "options": [
+            "Popular",
+            "New",
+            "Iconic",
             "2020s",
             "2010s",
             "2000s",
@@ -39,27 +32,24 @@
             "1950s"
           ],
           "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
         }
       ]
     },
     {
-      "type": "movie",
-      "id": "hi-popular",
-      "name": "Hindi Popular"
-    },
-    {
-      "type": "movie",
-      "id": "hi-new",
-      "name": "Hindi New"
-    },
-    {
-      "type": "movie",
-      "id": "hi-iconic",
-      "name": "Hindi Iconic",
+      "type": "series",
+      "id": "ml-series",
+      "name": "Malayalam Series",
       "extra": [
         {
           "name": "genre",
           "options": [
+            "Popular",
+            "New",
+            "Iconic",
             "2020s",
             "2010s",
             "2000s",
@@ -70,27 +60,24 @@
             "1950s"
           ],
           "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
         }
       ]
     },
     {
       "type": "movie",
-      "id": "ta-popular",
-      "name": "Tamil Popular"
-    },
-    {
-      "type": "movie",
-      "id": "ta-new",
-      "name": "Tamil New"
-    },
-    {
-      "type": "movie",
-      "id": "ta-iconic",
-      "name": "Tamil Iconic",
+      "id": "hi-movie",
+      "name": "Hindi Movies",
       "extra": [
         {
           "name": "genre",
           "options": [
+            "Popular",
+            "New",
+            "Iconic",
             "2020s",
             "2010s",
             "2000s",
@@ -101,27 +88,24 @@
             "1950s"
           ],
           "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
         }
       ]
     },
     {
-      "type": "movie",
-      "id": "en-popular",
-      "name": "English Popular"
-    },
-    {
-      "type": "movie",
-      "id": "en-new",
-      "name": "English New"
-    },
-    {
-      "type": "movie",
-      "id": "en-iconic",
-      "name": "English Iconic",
+      "type": "series",
+      "id": "hi-series",
+      "name": "Hindi Series",
       "extra": [
         {
           "name": "genre",
           "options": [
+            "Popular",
+            "New",
+            "Iconic",
             "2020s",
             "2010s",
             "2000s",
@@ -132,27 +116,24 @@
             "1950s"
           ],
           "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
         }
       ]
     },
     {
       "type": "movie",
-      "id": "ja-popular",
-      "name": "Japanese Popular"
-    },
-    {
-      "type": "movie",
-      "id": "ja-new",
-      "name": "Japanese New"
-    },
-    {
-      "type": "movie",
-      "id": "ja-iconic",
-      "name": "Japanese Iconic",
+      "id": "ta-movie",
+      "name": "Tamil Movies",
       "extra": [
         {
           "name": "genre",
           "options": [
+            "Popular",
+            "New",
+            "Iconic",
             "2020s",
             "2010s",
             "2000s",
@@ -163,27 +144,24 @@
             "1950s"
           ],
           "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
         }
       ]
     },
     {
-      "type": "movie",
-      "id": "ko-popular",
-      "name": "Korean Popular"
-    },
-    {
-      "type": "movie",
-      "id": "ko-new",
-      "name": "Korean New"
-    },
-    {
-      "type": "movie",
-      "id": "ko-iconic",
-      "name": "Korean Iconic",
+      "type": "series",
+      "id": "ta-series",
+      "name": "Tamil Series",
       "extra": [
         {
           "name": "genre",
           "options": [
+            "Popular",
+            "New",
+            "Iconic",
             "2020s",
             "2010s",
             "2000s",
@@ -193,6 +171,150 @@
             "1960s",
             "1950s"
           ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "movie",
+      "id": "en-movie",
+      "name": "English Movies",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "series",
+      "id": "en-series",
+      "name": "English Series",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "movie",
+      "id": "ja-movie",
+      "name": "Japanese Movies",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "series",
+      "id": "ja-series",
+      "name": "Japanese Series",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "movie",
+      "id": "ko-movie",
+      "name": "Korean Movies",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
           "isRequired": false
         }
       ]
@@ -200,32 +322,86 @@
     {
       "type": "series",
       "id": "ko-series",
-      "name": "Korean Series"
-    },
-    {
-      "type": "series",
-      "id": "ja-series",
-      "name": "Japanese Series"
-    },
-    {
-      "type": "series",
-      "id": "anime-popular",
-      "name": "Anime Popular"
-    },
-    {
-      "type": "series",
-      "id": "anime-new",
-      "name": "Anime New"
-    },
-    {
-      "type": "series",
-      "id": "anime-iconic",
-      "name": "Anime Iconic"
+      "name": "Korean Series",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
     },
     {
       "type": "movie",
-      "id": "anime-movies",
-      "name": "Anime Movies"
+      "id": "anime-movie",
+      "name": "Anime Movies",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "series",
+      "id": "anime-series",
+      "name": "Anime Series",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "New",
+            "Iconic",
+            "2020s",
+            "2010s",
+            "2000s",
+            "1990s",
+            "1980s",
+            "1970s",
+            "1960s",
+            "1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
     }
   ]
 }

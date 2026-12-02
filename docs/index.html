@@ -6,61 +6,49 @@
 <title>Max's Movie Catalog</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
+  :root { color-scheme: dark; --bg: #0b0b0d; --fg: #f2f2f2; --dim: #a3a3a8; --accent: #ff4d3d; --ease: cubic-bezier(.2, .8, .2, 1); --navh: 60px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 500 15px/1.5 Nunito, system-ui, sans-serif; overflow-x: hidden; }
+  button { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
   /* Motion: transform/opacity only, so it stays smooth on phones */
-  :root { --ease: cubic-bezier(.2, .8, .2, 1); }
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  nav { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--navh); display: flex; align-items: center; gap: 16px; padding: 0 4vw;
+        background: linear-gradient(#000c, #0000); transition: background .3s; }
+  nav.solid { background: #0b0b0d; }
+  .logo { font-weight: 900; font-size: 21px; letter-spacing: .5px; color: var(--accent); white-space: nowrap; text-decoration: none; flex: 1; }
+  .menu { position: relative; }
+  .ghost { background: #ffffff1a; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; white-space: nowrap; font-size: 14px; font-weight: 800; text-decoration: none; display: inline-block; transition: background .2s; }
+  .ghost:hover { background: #ffffff33; }
+  .drop { position: absolute; right: 0; top: 44px; background: #1c1c20; border: 1px solid #333; border-radius: 10px; padding: 6px; min-width: 210px;
+          opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.97); transform-origin: top right; transition: opacity .2s, transform .25s var(--ease), visibility .25s; }
+  .drop.open { opacity: 1; visibility: visible; transform: none; }
+  .drop a, .drop button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 14px; font-weight: 700; }
+  .drop a:hover, .drop button:hover { background: #ffffff14; }
+
+  .hero { position: relative; min-height: 72vh; display: flex; align-items: flex-end; padding: 0 4vw 10vh; background: #111 var(--wide) center/cover no-repeat; }
   .hero.in { animation: fade .9s var(--ease); }
+  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0b0de6 0%, #0b0b0d66 45%, #0000 70%), linear-gradient(#0000 60%, var(--bg)); }
+  .hero > div { position: relative; z-index: 1; max-width: 760px; }
   .hero > div > * { animation: rise .7s var(--ease) both; }
   .hero > div > :nth-child(2) { animation-delay: .08s; }
   .hero > div > :nth-child(3) { animation-delay: .16s; }
   .hero > div > :nth-child(4) { animation-delay: .24s; }
-  section { animation: rise .6s var(--ease) both; }
-  .card { animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
-  .card img { opacity: 0; transition: opacity .4s var(--ease), transform .5s var(--ease); }
-  .card img.ok { opacity: 1; }
-  .detail { animation: rise .6s var(--ease) both .1s; }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-  :root { color-scheme: dark; --bg: #0b0b0d; --fg: #f2f2f2; --dim: #a3a3a8; --accent: #ff4d3d; --card: 150px; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 500 15px/1.5 Nunito, system-ui, sans-serif; overflow-x: hidden; }
-  button { font: inherit; color: inherit; }
-  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-  a { color: inherit; }
-
-  nav { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 14px 4vw;
-        background: linear-gradient(#000c, #0000); transition: background .3s; }
-  nav.solid { background: #0b0b0df2; }
-  .logo { font-weight: 900; font-size: 21px; letter-spacing: .5px; color: var(--accent); white-space: nowrap; text-decoration: none; }
-  .tabs { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; flex: 1; }
-  .tabs a { color: #cfcfd4; text-decoration: none; white-space: nowrap; font-size: 14px; font-weight: 700; position: relative; padding: 4px 0; transition: color .25s; }
-  .tabs a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; border-radius: 2px; background: var(--accent);
-                   transform: scaleX(0); transition: transform .35s var(--ease); }
-  .tabs a:hover { color: #fff; }
-  .tabs a.on { color: #fff; font-weight: 900; }
-  .tabs a.on::after { transform: scaleX(1); }
-  .menu { position: relative; }
-  .ghost { background: #ffffff1a; border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap; font-size: 13px; text-decoration: none; display: inline-block; }
-  .ghost:hover { background: #ffffff33; }
-  .drop { position: absolute; right: 0; top: 40px; background: #1c1c20; border: 1px solid #333; border-radius: 10px; padding: 6px; min-width: 200px;
-          opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.97); transform-origin: top right; transition: opacity .2s, transform .25s var(--ease), visibility .25s; }
-  .drop.open { opacity: 1; visibility: visible; transform: none; }
-  .drop a, .drop button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 14px; }
-  .drop a:hover, .drop button:hover { background: #ffffff14; }
-
-  .hero { position: relative; min-height: 78vh; display: flex; align-items: flex-end; padding: 0 4vw 12vh; background: #111 var(--wide) center/cover no-repeat; }
-  .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b0b0de6 0%, #0b0b0d66 45%, #0000 70%), linear-gradient(#0000 60%, var(--bg)); }
-  .hero > div { position: relative; z-index: 1; max-width: 600px; }
-  .hero h1 { font-size: clamp(30px, 5vw, 60px); font-weight: 900; line-height: 1.02; letter-spacing: -.5px; margin: 0 0 10px; }
+  .hero h1 { font-size: clamp(30px, 5vw, 60px); font-weight: 900; line-height: 1.02; letter-spacing: -.5px; margin: 0 0 10px; max-width: 640px; }
   .hero img.logoimg { max-width: min(420px, 80vw); max-height: 160px; margin-bottom: 14px; display: block; }
-  .meta { color: var(--dim); font-size: 14px; margin-bottom: 10px; }
+  .meta { color: var(--dim); font-size: 14px; font-weight: 700; margin-bottom: 10px; }
   .meta b { color: #46d369; }
-  .hero p { margin: 0 0 18px; }
+  .hero p { margin: 0 0 18px; max-width: 600px; }
   .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; padding: 10px 20px; font-weight: 800; cursor: pointer; text-decoration: none;
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; padding: 10px 20px; font-weight: 800; cursor: pointer; text-decoration: none; white-space: nowrap;
          transition: transform .2s var(--ease), background-color .2s; }
   .btn:hover { transform: translateY(-2px); }
   .btn:active { transform: scale(.96); }
@@ -69,63 +57,66 @@
   .btn.info { background: #6d6d6eb3; color: #fff; }
   .btn.info:hover { background: #6d6d6ee6; }
   .btn svg { width: 18px; height: 18px; fill: currentColor; }
-
-  main { position: relative; z-index: 2; margin-top: -8vh; padding-bottom: 60px; }
-  section { margin-bottom: 28px; }
-  h2 { font-size: 20px; font-weight: 900; letter-spacing: -.2px; margin: 0 4vw 8px; }
-  .rail { position: relative; }
-  .row { display: flex; gap: 8px; overflow-x: auto; scroll-behavior: smooth; padding: 10px 4vw 18px; scrollbar-width: none; }
-  .row::-webkit-scrollbar { display: none; }
-  .card { flex: 0 0 var(--card); border-radius: 6px; overflow: hidden; background: #1b1b1f; aspect-ratio: 2/3; transition: transform .35s var(--ease); position: relative; display: block; }
-  .card:hover img { transform: scale(1.04); }
-  .card .cap { font-weight: 800; }
-  .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .card:hover, .card:focus-visible { transform: scale(1.08); z-index: 3; }
-  .card .cap { position: absolute; inset: auto 0 0; padding: 26px 8px 8px; font-size: 12px; background: linear-gradient(#0000, #000e); opacity: 0; transition: opacity .2s; }
-  .card:hover .cap, .card:focus-visible .cap { opacity: 1; }
-  .arrow { position: absolute; top: 10px; bottom: 18px; width: 4vw; min-width: 34px; border: 0; background: #000a; cursor: pointer; z-index: 4; opacity: 0; transition: opacity .2s; font-size: 28px; }
-  .rail:hover .arrow { opacity: 1; }
-  .arrow.l { left: 0; } .arrow.r { right: 0; }
-
-  .detail { padding: 0 4vw 60px; display: grid; grid-template-columns: 2fr 1fr; gap: 32px; position: relative; z-index: 2; margin-top: -6vh; }
-  .detail h3 { font-size: 16px; margin: 0 0 8px; color: var(--dim); font-weight: 800; }
-  .detail .people { font-size: 14px; color: #ccc; margin-bottom: 18px; }
-  .trailer { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; background: #111; }
   .back { margin-bottom: 14px; }
 
+  /* Filter bar: sticks under the top bar */
+  .filters { position: sticky; top: var(--navh); z-index: 15; background: #0b0b0df5; padding: 12px 4vw 10px; margin-top: -6vh; display: grid; gap: 10px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { border: 1px solid #ffffff2e; background: transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; white-space: nowrap; font-size: 14px; font-weight: 800;
+          transition: background-color .25s, color .25s, border-color .25s, transform .2s var(--ease); }
+  .chip:hover { border-color: #fff9; }
+  .chip:active { transform: scale(.95); }
+  .chip.on { background: #fff; color: #000; border-color: #fff; }
+  .chip.type.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sep { width: 1px; background: #ffffff2e; flex: 0 0 1px; margin: 4px 2px; }
+  .count { color: var(--dim); font-size: 13px; font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding: 8px 4vw 40px; }
+  .card { border-radius: 8px; overflow: hidden; background: #1b1b1f; aspect-ratio: 2/3; position: relative; display: block;
+          animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 30ms); transition: transform .35s var(--ease); }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .4s var(--ease), transform .5s var(--ease); }
+  .card img.ok { opacity: 1; }
+  .card:hover, .card:focus-visible { transform: scale(1.05); z-index: 3; }
+  .card:hover img { transform: scale(1.04); }
+  .card .cap { position: absolute; inset: auto 0 0; padding: 28px 8px 8px; font-size: 13px; font-weight: 800; line-height: 1.25; background: linear-gradient(#0000, #000e); opacity: 0; transition: opacity .25s; }
+  .card .cap small { color: var(--dim); font-weight: 700; }
+  .card:hover .cap, .card:focus-visible .cap { opacity: 1; }
+  .status { text-align: center; color: var(--dim); padding: 10px 0 60px; font-weight: 700; }
+
+  .detail { padding: 0 4vw 60px; display: grid; grid-template-columns: 2fr 1fr; gap: 32px; animation: rise .6s var(--ease) both .1s; }
+  .detail h3 { font-size: 16px; margin: 0 0 8px; color: var(--dim); font-weight: 800; }
+  .people { font-size: 14px; color: #ccc; margin-bottom: 18px; }
+  .trailer { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 8px; background: #111; }
+  .more h2 { font-size: 20px; font-weight: 900; margin: 0 4vw 4px; }
+
   @media (max-width: 760px) {
-    :root { --card: 108px; }
-    /* Two-line top bar: logo + menu, then swipeable tabs */
-    nav { flex-wrap: wrap; gap: 8px 12px; padding: 10px 16px 6px; background: #0b0b0de6; }
-    .logo { font-size: 18px; flex: 1; }
-    .tabs { order: 3; flex: 0 0 100%; gap: 16px; padding-bottom: 4px; }
-    .tabs a { font-size: 15px; padding: 4px 0; }
-    /* Hero: picture on top, text at the bottom, readable over any image */
-    .hero { min-height: 78vh; padding: 0 16px 9vh; text-align: center; justify-content: center; background-image: var(--tall); background-position: center top; }
+    :root { --navh: 54px; }
+    nav { padding: 0 16px; background: #0b0b0de6; }
+    .logo { font-size: 18px; }
+    .hero { min-height: 70vh; padding: 0 16px 9vh; text-align: center; justify-content: center; background-image: var(--tall); background-position: center top; }
     .hero::after { background: linear-gradient(#0b0b0d55 0%, #0000 30%, #0b0b0dcc 65%, var(--bg)); }
     .hero > div { max-width: 100%; }
+    .hero h1 { font-size: 30px; margin-inline: auto; }
     .hero img.logoimg { margin: 0 auto 12px; max-height: 110px; }
-    .hero h1 { font-size: 30px; }
     .hero p { font-size: 14px; }
-    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; }
     .btns .btn { justify-content: center; padding: 12px 8px; font-size: 14px; }
-    .btns .btn.info { grid-column: span 2; }
-    .btns .btn.info + .btn.info { grid-column: auto; }
-    .btns:has(.btn.info + .btn.info) .btn.info { grid-column: auto; }
-    .back { position: fixed; top: 92px; left: 12px; z-index: 9; }
-    main { margin-top: -5vh; }
-    h2 { font-size: 17px; margin: 0 16px 4px; }
-    .row { padding: 8px 16px 12px; gap: 6px; }
+    .btns .btn:last-child:nth-child(odd) { grid-column: span 2; }
+    .back { position: fixed; top: calc(var(--navh) + 10px); left: 12px; z-index: 19; }
+    .filters { padding: 10px 16px 8px; gap: 8px; }
+    .chip { padding: 6px 12px; font-size: 13px; }
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 16px 30px; }
     .card:hover, .card:focus-visible { transform: none; }
-    .arrow { display: none; }
-    .detail { grid-template-columns: 1fr; padding: 0 16px 40px; gap: 16px; margin-top: 0; }
+    .card .cap { display: none; }
+    .detail { grid-template-columns: 1fr; padding: 0 16px 40px; gap: 16px; }
+    .more h2 { margin: 0 16px 4px; }
   }
 </style>
 </head>
 <body>
 <nav id="nav">
-  <a class="logo" href="#home">MAX'S MOVIES</a>
-  <div class="tabs" id="tabs"></div>
+  <a class="logo" href="#">MAX'S MOVIES</a>
   <div class="menu">
     <button class="ghost" id="addBtn">Add to app</button>
     <div class="drop" id="drop">
@@ -136,29 +127,25 @@
   </div>
 </nav>
 <header class="hero" id="hero"><div></div></header>
-<main id="main"></main>
+
+<div id="browse">
+  <div class="filters" id="filters">
+    <div class="chips" id="langChips"></div>
+    <div class="chips" id="sortChips"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="status" id="status"></div>
+</div>
+<div id="detailView" hidden></div>
 
 <script>
-const LANGS = { ml: 'Malayalam', hi: 'Hindi', ta: 'Tamil', en: 'English', ja: 'Japanese', ko: 'Korean' };
-const DECADES = ['2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
-const VIEWS = {
-  home: () => [
-    ...Object.entries(LANGS).map(([c, n]) => [`Popular in ${n}`, `movie/${c}-popular`]),
-    ['Anime everyone is watching', 'series/anime-popular'],
-    ['Korean Series', 'series/ko-series'], ['Japanese Series', 'series/ja-series'],
-    ...Object.entries(LANGS).map(([c, n]) => [`All-time ${n} icons`, `movie/${c}-iconic`]),
-  ],
-  anime: () => [['Popular now', 'series/anime-popular'], ['New episodes', 'series/anime-new'], ['All-time iconic', 'series/anime-iconic'], ['Anime movies', 'movie/anime-movies']],
-  series: () => [['Korean Series', 'series/ko-series'], ['Japanese Series', 'series/ja-series']],
-};
-for (const [c, n] of Object.entries(LANGS)) VIEWS[c] = () => [
-  ['Popular now', `movie/${c}-popular`], ['New releases', `movie/${c}-new`], ['All-time iconic', `movie/${c}-iconic`],
-  ...DECADES.map(d => [`Best of the ${d}`, `movie/${c}-iconic/genre=${d}`]),
-];
-const NAMES = { home: 'Home', ...LANGS, anime: 'Anime', series: 'Series' };
+const LANGS = { all: 'All', ml: 'Malayalam', hi: 'Hindi', ta: 'Tamil', en: 'English', ja: 'Japanese', ko: 'Korean', anime: 'Anime' };
+const SORTS = ['Popular', 'New', 'Iconic', '2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
+const TYPES = { movie: 'Movies', series: 'Series' };
+const BATCH = 60;
 
 // Install menu
-const manifestUrl = new URL('manifest.json', location.href).href;
+const manifestUrl = new URL('manifest.json', location.href).href.split('#')[0];
 const bare = manifestUrl.replace(/^https?:\/\//, '');
 document.getElementById('instStremio').href = 'stremio://' + bare;
 document.getElementById('instNuvio').href = 'nuvio://' + bare;
@@ -172,11 +159,18 @@ const nav = document.getElementById('nav');
 addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 40), { passive: true });
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const cache = {}, known = {};
-const load = p => cache[p] ??= fetch(`catalog/${p}.json`).then(r => r.ok ? r.json() : { metas: [] })
-  .then(j => { j.metas.forEach(m => known[m.id] = m); return j.metas; }).catch(() => []);
 const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
 const ICON_INFO = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>';
+const known = {};
+
+// One page (100 titles) of one catalog file, same paths Stremio uses.
+const pageCache = {};
+function page(type, id, sort, skip) {
+  const extras = [sort !== 'Popular' && `genre=${sort}`, skip && `skip=${skip}`].filter(Boolean).join('&');
+  const url = `catalog/${type}/${id}${extras ? '/' + encodeURIComponent(extras).replace(/%3D/g, '=').replace(/%26/g, '&') : ''}.json`;
+  return pageCache[url] ??= fetch(url).then(r => r.ok ? r.json() : { metas: [] }).then(j => j.metas).catch(() => []);
+}
+
 const metaLine = m => [m.releaseInfo, m.runtime, m.imdbRating && `<b>${esc(m.imdbRating)} rating</b>`, m.type === 'series' ? 'Series' : 'Movie']
   .filter(Boolean).map(x => String(x).startsWith('<b>') ? x : esc(x)).join(' &middot; ');
 const watchButtons = m => `
@@ -187,50 +181,95 @@ const pageUrl = m => `#/${m.type}/${m.id}`;
 
 function setHero(m, full, again) {
   const hero = document.getElementById('hero');
-  // Wide picture on computers, tall poster (sharper size) on phones
   hero.style.setProperty('--wide', m.background ? `url("${m.background}")` : 'none');
   hero.style.setProperty('--tall', m.poster ? `url("${m.poster.replace('/w342/', '/w780/')}")` : 'var(--wide)');
-  if (!again) { hero.classList.remove('in'); void hero.offsetWidth; hero.classList.add('in'); } // replay fade
+  if (!again) { hero.classList.remove('in'); void hero.offsetWidth; hero.classList.add('in'); }
   const head = m.logo ? `<img class="logoimg" src="${esc(m.logo)}" alt="${esc(m.name)}" onerror="this.outerHTML='<h1>'+this.alt+'</h1>'">` : `<h1>${esc(m.name)}</h1>`;
-  hero.firstElementChild.innerHTML = (full ? '<a class="ghost back" href="javascript:history.back()">&larr; Back</a>' : '') +
+  hero.firstElementChild.innerHTML = (full ? '<a class="ghost back" href="#" onclick="history.length > 1 ? history.back() : (location.hash = \'\'); return false">&larr; Back</a>' : '') +
     `${head}<div class="meta">${metaLine(m)}</div><p class="${full ? '' : 'clamp'}">${esc(m.description)}</p>
     <div class="btns">${watchButtons(m)}${full ? '' : `<a class="btn info" href="${pageUrl(m)}">${ICON_INFO}More info</a>`}</div>`;
 }
 
-function addRow(parent, title, metas) {
-  const sec = document.createElement('section');
-  sec.innerHTML = `<h2>${esc(title)}</h2><div class="rail"><button class="arrow l" aria-label="Scroll left">&lsaquo;</button><div class="row"></div><button class="arrow r" aria-label="Scroll right">&rsaquo;</button></div>`;
-  parent.append(sec);
-  const row = sec.querySelector('.row');
-  sec.querySelector('.l').onclick = () => row.scrollBy({ left: -row.clientWidth * .9 });
-  sec.querySelector('.r').onclick = () => row.scrollBy({ left: row.clientWidth * .9 });
-  return metas.then(ms => {
-    if (!ms.length) return sec.remove();
-    row.innerHTML = ms.map((m, i) => `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}"><img loading="lazy" src="${esc(m.poster)}" alt="" onload="this.classList.add('ok')"><span class="cap">${esc(m.name)}<br>${esc(m.releaseInfo)}</span></a>`).join('');
+const cardHtml = (m, i) => `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}"><img loading="lazy" src="${esc(m.poster)}" alt="" onload="this.classList.add('ok')"><span class="cap">${esc(m.name)}<br><small>${esc(m.releaseInfo)}${m.imdbRating ? ' &middot; ' + esc(m.imdbRating) : ''}</small></span></a>`;
+
+// ---- Browse: filters + endless grid ----
+const state = { lang: 'all', type: 'movie', sort: 'Popular' };
+let feed; // current endless list
+let heroMeta;
+
+function chips(el, items, current, cls, onPick) {
+  el.innerHTML = items.map(([k, label]) => k === '|' ? '<span class="sep"></span>' : `<button class="chip ${cls} ${k === current ? 'on' : ''}" data-k="${k}">${label}</button>`).join('');
+  el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => onPick(b.dataset.k));
+}
+
+function drawFilters() {
+  chips(document.getElementById('langChips'), Object.entries(LANGS), state.lang, '', k => pick({ lang: k }));
+  chips(document.getElementById('sortChips'),
+    [...Object.entries(TYPES).map(([k, v]) => [k, v]), ['|'], ...SORTS.map(s => [s, s])],
+    null, '', k => TYPES[k] ? pick({ type: k }) : pick({ sort: k }));
+  document.querySelectorAll('#sortChips .chip').forEach(b => {
+    b.classList.toggle('on', b.dataset.k === state.type || b.dataset.k === state.sort);
+    if (TYPES[b.dataset.k]) b.classList.add('type');
   });
 }
 
-function setTabs(view) {
-  document.getElementById('tabs').innerHTML = Object.entries(NAMES).map(([k, n]) => `<a href="#${k}" class="${k === view ? 'on' : ''}">${n}</a>`).join('');
+function pick(change) {
+  Object.assign(state, change);
+  history.replaceState(null, '', `#${state.lang}/${state.type}/${state.sort}`);
+  startFeed(true);
 }
 
-function renderList(view) {
-  setTabs(view);
-  const main = document.getElementById('main');
-  main.innerHTML = '';
-  const lists = VIEWS[view]();
-  load(lists[0][1]).then(ms => {
-    const pool = ms.filter(m => m.background).slice(0, 10);
-    if (pool.length) setHero(pool[Math.floor(Math.random() * pool.length)]);
-  });
-  for (const [title, path] of lists) addRow(main, title, load(path));
+function startFeed(keepScroll) {
+  drawFilters();
+  const ids = state.lang === 'all' ? Object.keys(LANGS).filter(k => k !== 'all') : [state.lang];
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  feed = { ids: ids.map(c => `${c}-${state.type}`), skip: 0, buffer: [], seen: new Set(), done: false, busy: false, shown: 0, token: {} };
+  if (keepScroll) {
+    const top = document.getElementById('filters').offsetTop - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--navh'));
+    if (scrollY > top) scrollTo({ top, behavior: 'instant' });
+  }
+  more(true);
 }
 
-// Detail page: our own data first, then fuller info (cast, runtime, trailer) from Cinemeta.
+// Fill the buffer from the next 100-title page of every catalog in view, mixed together.
+async function more(first) {
+  const f = feed;
+  if (f.busy || (f.done && !f.buffer.length)) return;
+  f.busy = true;
+  while (f.buffer.length < BATCH && !f.done) {
+    const pages = await Promise.all(f.ids.map(id => page(state.type, id, state.sort, f.skip)));
+    if (f !== feed) return;
+    f.skip += 100;
+    if (pages.every(p => !p.length)) { f.done = true; break; }
+    for (let i = 0; i < Math.max(...pages.map(p => p.length)); i++)
+      for (const p of pages) {
+        const m = p[i];
+        if (m && !f.seen.has(m.id)) { f.seen.add(m.id); known[m.id] = m; f.buffer.push(m); }
+      }
+  }
+  const batch = f.buffer.splice(0, BATCH);
+  document.getElementById('grid').insertAdjacentHTML('beforeend', batch.map(cardHtml).join(''));
+  f.shown += batch.length;
+  if (first) {
+    const pool = batch.filter(m => m.background).slice(0, 10);
+    if (pool.length) setHero(heroMeta = pool[Math.floor(Math.random() * pool.length)]);
+  }
+  document.getElementById('status').textContent = f.done && !f.buffer.length ? (f.shown ? `That's all ${f.shown} titles` : 'Nothing here yet') : 'Loading more...';
+  f.busy = false;
+  if (nearBottom()) more();
+}
+const nearBottom = () => !document.getElementById('browse').hidden && innerHeight + scrollY > document.body.scrollHeight - 1500;
+addEventListener('scroll', () => { if (feed && nearBottom()) more(); }, { passive: true });
+
+// ---- Title page: our data first, then cast, runtime and trailer from Cinemeta ----
+let browseScroll = 0;
 async function renderDetail(type, id) {
-  setTabs('');
-  const main = document.getElementById('main');
-  main.innerHTML = '';
+  const view = document.getElementById('detailView');
+  document.getElementById('browse').hidden = true;
+  view.hidden = false;
+  view.innerHTML = '';
+  scrollTo({ top: 0, behavior: 'instant' });
   let m = { type, id, name: '', ...known[id] };
   setHero(m, true);
   try {
@@ -243,19 +282,35 @@ async function renderDetail(type, id) {
   const people = [['Genres', m.genres], ['Director', m.director], ['Cast', m.cast]]
     .filter(([, v]) => v?.length).map(([k, v]) => `<h3>${k}</h3><div class="people">${v.slice(0, 8).map(esc).join(', ')}</div>`).join('');
   const yt = m.trailers?.[0]?.source;
-  main.innerHTML = `<div class="detail"><div>${yt ? `<h3>Trailer</h3><iframe class="trailer" src="https://www.youtube-nocookie.com/embed/${esc(yt)}" allowfullscreen loading="lazy"></iframe>` : ''}</div><div>${people}</div></div>`;
-  // More like this: rows the title appears in
-  const more = Object.entries(cache).filter(([p]) => p.startsWith(type + '/')).slice(0, 1);
-  for (const [p, prom] of more) addRow(main, 'More like this', prom.then(ms => ms.filter(x => x.id !== id)));
+  const similar = Object.values(known).filter(x => x.type === type && x.id !== id).slice(0, 18);
+  view.innerHTML = `<div class="detail"><div>${yt ? `<h3>Trailer</h3><iframe class="trailer" src="https://www.youtube-nocookie.com/embed/${esc(yt)}" allowfullscreen loading="lazy"></iframe>` : ''}</div><div>${people}</div></div>` +
+    (similar.length ? `<div class="more"><h2>More to watch</h2><div class="grid">${similar.map(cardHtml).join('')}</div></div>` : '');
 }
 
+let lastHash = '';
 function route() {
-  scrollTo({ top: 0, behavior: 'instant' });
-  document.title = "Max's Movie Catalog";
   const d = location.hash.match(/^#\/(movie|series)\/(tt\d+)$/);
-  if (d) return renderDetail(d[1], d[2]);
-  const view = location.hash.slice(1);
-  renderList(VIEWS[view] ? view : 'home');
+  if (d) {
+    if (!lastHash.startsWith('#/')) browseScroll = scrollY;
+    lastHash = location.hash;
+    return renderDetail(d[1], d[2]);
+  }
+  document.title = "Max's Movie Catalog";
+  document.getElementById('detailView').hidden = true;
+  document.getElementById('browse').hidden = false;
+  const [lang, type, sort] = location.hash.slice(1).split('/');
+  const wanted = { lang: LANGS[lang] ? lang : 'all', type: TYPES[type] ? type : 'movie', sort: SORTS.includes(decodeURIComponent(sort)) ? decodeURIComponent(sort) : 'Popular' };
+  const same = feed && wanted.lang === state.lang && wanted.type === state.type && wanted.sort === state.sort;
+  const fromDetail = lastHash.startsWith('#/');
+  lastHash = location.hash;
+  if (same && fromDetail) {
+    if (heroMeta) setHero(heroMeta);
+    scrollTo({ top: browseScroll, behavior: 'instant' });
+    return;
+  }
+  Object.assign(state, wanted);
+  scrollTo({ top: 0, behavior: 'instant' });
+  startFeed();
 }
 addEventListener('hashchange', route);
 route();
