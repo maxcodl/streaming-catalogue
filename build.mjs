@@ -127,7 +127,65 @@ for (const type of Object.keys(TYPES))
     results[`${type}|${ALL}|${sort}`] = mixed;
   }
 
+// ---- Anime by genre from AniList, matched to IMDb ids via the Fribb anime-lists map ----
+const ANIME_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
+const ANIME_COMBOS = [['Fantasy', 'Slice of Life'], ['Action', 'Fantasy'], ['Adventure', 'Fantasy'], ['Romance', 'Comedy'], ['Romance', 'Slice of Life'], ['Romance', 'Drama'],
+  ['Comedy', 'Slice of Life'], ['Action', 'Sci-Fi'], ['Mystery', 'Psychological'], ['Action', 'Supernatural'], ['Sports', 'Drama'], ['Horror', 'Mystery']];
+const animeOptions = ['Popular', ...ANIME_GENRES, ...ANIME_COMBOS.map(c => c.join(' + '))];
+
+const fribb = await (await fetch('https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json')).json();
+const animeMap = {};
+for (const e of fribb) {
+  const imdb = [].concat(e.imdb_id || []).find(x => /^tt\d+$/.test(x)); // string or array
+  if (e.anilist_id && imdb) animeMap[e.anilist_id] = imdb;
+}
+await mkdir('docs', { recursive: true });
+await writeFile('docs/anime-map.json', JSON.stringify(animeMap));
+
+const ANI_QUERY = `query($p:Int,$g:[String],$f:[MediaFormat]){Page(page:$p,perPage:50){pageInfo{hasNextPage}
+  media(type:ANIME,isAdult:false,genre_in:$g,format_in:$f,sort:POPULARITY_DESC){id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore}}}`;
+async function anilist(variables) {
+  for (let i = 0; ; i++) {
+    const r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query: ANI_QUERY, variables }) }).catch(() => null);
+    if (r?.ok) { await new Promise(s => setTimeout(s, 2100)); return (await r.json()).data.Page; } // stay under 30 requests a minute
+    if (i > 5) throw new Error(`AniList ${r?.status}`);
+    await new Promise(s => setTimeout(s, (Number(r?.headers.get('retry-after')) || 30) * 1000));
+  }
+}
+const animeResults = {}; // `${type}|${option}` -> metas
+for (const type of Object.keys(TYPES))
+  for (const opt of animeOptions) {
+    const seen = new Set(), metas = [];
+    for (let p = 1; p <= 4; p++) {
+      const page = await anilist({ p, g: opt === 'Popular' ? undefined : opt.split(' + '), f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'] });
+      for (const m of page.media) {
+        const id = animeMap[m.id];
+        if (!id || seen.has(id) || !m.coverImage?.extraLarge) continue;
+        seen.add(id);
+        metas.push({ id, type, name: m.title.english || m.title.romaji, poster: m.coverImage.extraLarge, background: m.bannerImage || undefined,
+          description: (m.description || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
+          releaseInfo: String(m.startDate?.year || ''), imdbRating: m.averageScore ? (m.averageScore / 10).toFixed(1) : undefined });
+      }
+      if (!page.pageInfo.hasNextPage) break;
+    }
+    animeResults[`${type}|${opt}`] = metas;
+    console.log(`anime ${type} ${opt}: ${metas.length}`);
+  }
+
 await rm('docs/catalog', { recursive: true, force: true });
+for (const type of Object.keys(TYPES)) {
+  const dir = `docs/catalog/${type}/max-anime`;
+  await mkdir(dir, { recursive: true });
+  for (const opt of animeOptions) {
+    const metas = animeResults[`${type}|${opt}`];
+    for (let skip = 0; skip < Math.max(metas.length, 1); skip += PAGE) {
+      const body = JSON.stringify({ metas: metas.slice(skip, skip + PAGE) });
+      await writeFile(`${dir}/genre=${opt}${skip ? `&skip=${skip}` : ''}.json`, body);
+      if (opt === 'Popular') await writeFile(skip ? `${dir}/skip=${skip}.json` : `${dir}.json`, body);
+    }
+  }
+}
 const options = [ALL, ...langNames].flatMap(l => sortNames.map(s => `${l} - ${s}`));
 for (const type of Object.keys(TYPES)) {
   const dir = `docs/catalog/${type}/${ID}`;
@@ -146,16 +204,16 @@ for (const type of Object.keys(TYPES)) {
 
 const manifest = {
   id: 'community.free.world-cinema',
-  version: '3.0.1',
+  version: '3.1.0',
   name: "Max's Movie Catalog",
   logo: 'https://maxcodl.github.io/streaming-catalogue/logo.png',
   description: 'Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.',
   resources: ['catalog'],
   types: ['movie', 'series'],
-  catalogs: Object.keys(TYPES).map(type => ({ type, id: ID, name: "Max's Catalog", extra: [
-    { name: 'genre', options, isRequired: false },
-    { name: 'skip', isRequired: false },
-  ] })),
+  catalogs: Object.keys(TYPES).flatMap(type => [
+    { type, id: ID, name: "Max's Catalog", extra: [{ name: 'genre', options, isRequired: false }, { name: 'skip', isRequired: false }] },
+    { type, id: 'max-anime', name: "Max's Anime", extra: [{ name: 'genre', options: animeOptions, isRequired: false }, { name: 'skip', isRequired: false }] },
+  ]),
 };
 await writeFile('docs/manifest.json', JSON.stringify(manifest, null, 2));
 await writeFile('docs/.nojekyll', '');

@@ -71,6 +71,8 @@
   .chip:active { transform: scale(.95); }
   .chip.on { background: #fff; color: #000; border-color: #fff; }
   .chip.type.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip.genre.on { background: #7b5cff; color: #fff; border-color: #7b5cff; }
+  .chips[hidden] { display: none; }
   .sep { width: 1px; background: #ffffff2e; flex: 0 0 1px; margin: 4px 2px; }
   .count { color: var(--dim); font-size: 13px; font-weight: 700; }
 
@@ -134,6 +136,7 @@
   <div class="filters" id="filters">
     <div class="chips" id="langChips"></div>
     <div class="chips" id="sortChips"></div>
+    <div class="chips" id="genreChips" hidden></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="status" id="status"></div>
@@ -172,6 +175,32 @@ function page(type, lang, sort, skip) {
   return pageCache[url] ??= fetch(url).then(r => r.ok ? r.json() : { metas: [] }).then(j => j.metas).catch(() => []);
 }
 
+// ---- Anime by genre: live from AniList (any mix of genres), matched to IMDb ids ----
+const ANIME_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
+let animeMap;
+const loadAnimeMap = () => animeMap ??= fetch('anime-map.json').then(r => r.json()).catch(() => ({}));
+const ANI_QUERY = `query($p:Int,$g:[String],$f:[MediaFormat],$s:[MediaSort],$sn:MediaStatus,$pg:Int,$a:FuzzyDateInt,$b:FuzzyDateInt){
+  Page(page:$p,perPage:50){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,genre_in:$g,format_in:$f,sort:$s,status_not:$sn,popularity_greater:$pg,startDate_greater:$a,startDate_lesser:$b){
+    id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore}}}`;
+async function aniPage(type, genres, sort, n) {
+  const v = { p: n, g: genres, f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'], s: ['POPULARITY_DESC'] };
+  if (sort === 'New') { v.s = ['START_DATE_DESC']; v.sn = 'NOT_YET_RELEASED'; }
+  else if (sort === 'Iconic') { v.s = ['SCORE_DESC']; v.pg = 20000; }
+  else if (/^\d{4}s$/.test(sort)) { const d = +sort.slice(0, 4); v.a = d * 10000; v.b = (d + 10) * 10000; }
+  const [map, r] = await Promise.all([loadAnimeMap(), fetch('https://graphql.anilist.co', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: ANI_QUERY, variables: v }),
+  }).then(r => r.json()).catch(() => null)]);
+  const pg = r?.data?.Page;
+  if (!pg) return { metas: [], done: true };
+  const metas = pg.media.filter(m => map[m.id]).map(m => ({
+    id: map[m.id], type, name: m.title.english || m.title.romaji,
+    poster: m.coverImage.extraLarge, background: m.bannerImage,
+    description: (m.description || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
+    releaseInfo: String(m.startDate.year || ''), imdbRating: m.averageScore ? (m.averageScore / 10).toFixed(1) : undefined,
+  }));
+  return { metas, done: !pg.pageInfo.hasNextPage };
+}
+
 const metaLine = m => [m.releaseInfo, m.runtime, m.imdbRating && `<b>${esc(m.imdbRating)} rating</b>`, m.type === 'series' ? 'Series' : 'Movie']
   .filter(Boolean).map(x => String(x).startsWith('<b>') ? x : esc(x)).join(' &middot; ');
 const watchButtons = m => `
@@ -194,7 +223,7 @@ function setHero(m, full, again) {
 const cardHtml = (m, i) => `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}"><img loading="lazy" src="${esc(m.poster)}" alt="" onload="this.classList.add('ok')"><span class="cap">${esc(m.name)}<br><small>${esc(m.releaseInfo)}${m.imdbRating ? ' &middot; ' + esc(m.imdbRating) : ''}</small></span></a>`;
 
 // ---- Browse: filters + endless grid ----
-const state = { lang: 'all', type: 'movie', sort: 'Popular' };
+const state = { lang: 'all', type: 'movie', sort: 'Popular', genres: [] };
 let feed; // current endless list
 let heroMeta;
 
@@ -212,11 +241,19 @@ function drawFilters() {
     b.classList.toggle('on', b.dataset.k === state.type || b.dataset.k === state.sort);
     if (TYPES[b.dataset.k]) b.classList.add('type');
   });
+  // Anime only: tap several genres to combine them (e.g. Fantasy + Slice of Life)
+  const g = document.getElementById('genreChips');
+  g.hidden = state.lang !== 'anime';
+  chips(g, [['', 'Any genre'], ...ANIME_GENRES.map(x => [x, x])], null, 'genre', k =>
+    pick({ genres: !k ? [] : state.genres.includes(k) ? state.genres.filter(x => x !== k) : [...state.genres, k] }));
+  g.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.k ? state.genres.includes(b.dataset.k) : !state.genres.length));
 }
 
+const stateHash = () => `#${state.lang}/${state.type}/${state.sort}${state.lang === 'anime' && state.genres.length ? '/' + encodeURIComponent(state.genres.join('+')) : ''}`;
 function pick(change) {
   Object.assign(state, change);
-  history.replaceState(null, '', `#${state.lang}/${state.type}/${state.sort}`);
+  if (state.lang !== 'anime') state.genres = [];
+  history.replaceState(null, '', stateHash());
   startFeed(true);
 }
 
@@ -224,7 +261,12 @@ function startFeed(keepScroll) {
   drawFilters();
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
-  feed = { ids: [state.lang], skip: 0, buffer: [], seen: new Set(), done: false, busy: false, shown: 0, token: {} };
+  const { type, lang, sort, genres } = state;
+  let n = 0;
+  feed = { buffer: [], seen: new Set(), done: false, busy: false, shown: 0,
+    next: genres.length
+      ? () => aniPage(type, genres, sort, ++n)
+      : () => page(type, lang, sort, 100 * n++).then(metas => ({ metas, done: !metas.length })) };
   if (keepScroll) {
     const top = document.getElementById('filters').offsetTop - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--navh'));
     if (scrollY > top) scrollTo({ top, behavior: 'instant' });
@@ -232,21 +274,16 @@ function startFeed(keepScroll) {
   more(true);
 }
 
-// Fill the buffer from the next 100-title page of every catalog in view, mixed together.
+// Fill the buffer from the next page of the current list, then draw one batch.
 async function more(first) {
   const f = feed;
   if (f.busy || (f.done && !f.buffer.length)) return;
   f.busy = true;
   while (f.buffer.length < BATCH && !f.done) {
-    const pages = await Promise.all(f.ids.map(id => page(state.type, id, state.sort, f.skip)));
+    const { metas, done } = await f.next();
     if (f !== feed) return;
-    f.skip += 100;
-    if (pages.every(p => !p.length)) { f.done = true; break; }
-    for (let i = 0; i < Math.max(...pages.map(p => p.length)); i++)
-      for (const p of pages) {
-        const m = p[i];
-        if (m && !f.seen.has(m.id)) { f.seen.add(m.id); known[m.id] = m; f.buffer.push(m); }
-      }
+    f.done = done;
+    for (const m of metas) if (!f.seen.has(m.id)) { f.seen.add(m.id); known[m.id] ??= m; f.buffer.push(m); }
   }
   const batch = f.buffer.splice(0, BATCH);
   document.getElementById('grid').insertAdjacentHTML('beforeend', batch.map(cardHtml).join(''));
@@ -298,9 +335,10 @@ function route() {
   document.title = "Max's Movie Catalog";
   document.getElementById('detailView').hidden = true;
   document.getElementById('browse').hidden = false;
-  const [lang, type, sort] = location.hash.slice(1).split('/');
-  const wanted = { lang: LANGS[lang] ? lang : 'all', type: TYPES[type] ? type : 'movie', sort: SORTS.includes(decodeURIComponent(sort)) ? decodeURIComponent(sort) : 'Popular' };
-  const same = feed && wanted.lang === state.lang && wanted.type === state.type && wanted.sort === state.sort;
+  const [lang, type, sort, g] = location.hash.slice(1).split('/');
+  const wanted = { lang: LANGS[lang] ? lang : 'all', type: TYPES[type] ? type : 'movie', sort: SORTS.includes(decodeURIComponent(sort)) ? decodeURIComponent(sort) : 'Popular',
+    genres: lang === 'anime' && g ? decodeURIComponent(g).split('+').filter(x => ANIME_GENRES.includes(x)) : [] };
+  const same = feed && wanted.lang === state.lang && wanted.type === state.type && wanted.sort === state.sort && wanted.genres.join() === state.genres.join();
   const fromDetail = lastHash.startsWith('#/');
   lastHash = location.hash;
   if (same && fromDetail) {
