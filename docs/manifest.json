@@ -1,6 +1,6 @@
 {
   "id": "community.free.world-cinema",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "name": "Max's Movie Catalog",
   "logo": "https://maxcodl.github.io/streaming-catalogue/logo.png",
   "description": "Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.",
@@ -118,6 +118,53 @@
       ]
     },
     {
+      "type": "movie",
+      "id": "max-anime",
+      "name": "Max's Anime",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama",
+            "Fantasy",
+            "Horror",
+            "Mahou Shoujo",
+            "Mecha",
+            "Music",
+            "Mystery",
+            "Psychological",
+            "Romance",
+            "Sci-Fi",
+            "Slice of Life",
+            "Sports",
+            "Supernatural",
+            "Thriller",
+            "Fantasy + Slice of Life",
+            "Action + Fantasy",
+            "Adventure + Fantasy",
+            "Romance + Comedy",
+            "Romance + Slice of Life",
+            "Romance + Drama",
+            "Comedy + Slice of Life",
+            "Action + Sci-Fi",
+            "Mystery + Psychological",
+            "Action + Supernatural",
+            "Sports + Drama",
+            "Horror + Mystery"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
       "type": "series",
       "id": "max",
       "name": "Max's Catalog",
@@ -213,6 +260,53 @@
             "Anime - 1970s",
             "Anime - 1960s",
             "Anime - 1950s"
+          ],
+          "isRequired": false
+        },
+        {
+          "name": "skip",
+          "isRequired": false
+        }
+      ]
+    },
+    {
+      "type": "series",
+      "id": "max-anime",
+      "name": "Max's Anime",
+      "extra": [
+        {
+          "name": "genre",
+          "options": [
+            "Popular",
+            "Action",
+            "Adventure",
+            "Comedy",
+            "Drama",
+            "Fantasy",
+            "Horror",
+            "Mahou Shoujo",
+            "Mecha",
+            "Music",
+            "Mystery",
+            "Psychological",
+            "Romance",
+            "Sci-Fi",
+            "Slice of Life",
+            "Sports",
+            "Supernatural",
+            "Thriller",
+            "Fantasy + Slice of Life",
+            "Action + Fantasy",
+            "Adventure + Fantasy",
+            "Romance + Comedy",
+            "Romance + Slice of Life",
+            "Romance + Drama",
+            "Comedy + Slice of Life",
+            "Action + Sci-Fi",
+            "Mystery + Psychological",
+            "Action + Supernatural",
+            "Sports + Drama",
+            "Horror + Mystery"
           ],
           "isRequired": false
         },
