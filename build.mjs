@@ -95,42 +95,66 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: n }, async () => { while (queue.length) await fn(queue.shift()); }));
 }
 
-await rm('docs/catalog', { recursive: true, force: true });
-const catalogs = [];
+// One catalog per type, "Max's Catalog". Its filter picks language and list,
+// e.g. "Malayalam - 1990s". No filter = "All - Popular".
+const ID = 'max';
+const ALL = 'All';
+const sortNames = Object.keys(filters('x'));
+const results = {}; // `${type}|${lang}|${sort}` -> metas
 const jobs = [];
-for (const [code, [lang, langQ]] of Object.entries(LANGS)) {
-  for (const [type, [typeName, , dateKey]] of Object.entries(TYPES)) {
-    const id = `${code}-${type}`;
-    const f = filters(dateKey);
-    catalogs.push({ type, id, name: `${lang} ${typeName}`, extra: [
-      { name: 'genre', options: Object.keys(f), isRequired: false },
-      { name: 'skip', isRequired: false },
-    ] });
-    for (const [name, [q, pages]] of Object.entries(f)) jobs.push({ type, id, name, q: { ...langQ, ...q, without_genres: [langQ.without_genres, type === 'series' && '10764,10767'].filter(Boolean).join(',') || undefined }, pages });
+for (const [, [lang, langQ]] of Object.entries(LANGS))
+  for (const [type, [, , dateKey]] of Object.entries(TYPES))
+    for (const [sort, [q, pages]] of Object.entries(filters(dateKey))) {
+      const without = [langQ.without_genres, type === 'series' && '10764,10767'].filter(Boolean).join(',');
+      const query = { ...langQ, ...q };
+      if (without) query.without_genres = without; else delete query.without_genres;
+      jobs.push({ key: `${type}|${lang}|${sort}`, type, query, pages });
+    }
+
+await pool(jobs, 3, async ({ key, type, query, pages }) => {
+  results[key] = await fetchMetas(type, query, pages);
+  console.log(`${key}: ${results[key].length}`);
+});
+
+// "All": every language mixed, one from each in turn.
+const langNames = Object.values(LANGS).map(([n]) => n);
+for (const type of Object.keys(TYPES))
+  for (const sort of sortNames) {
+    const lists = langNames.map(l => results[`${type}|${l}|${sort}`]);
+    const seen = new Set(), mixed = [];
+    for (let i = 0; i < Math.max(...lists.map(l => l.length)); i++)
+      for (const l of lists) if (l[i] && !seen.has(l[i].id)) { seen.add(l[i].id); mixed.push(l[i]); }
+    results[`${type}|${ALL}|${sort}`] = mixed;
+  }
+
+await rm('docs/catalog', { recursive: true, force: true });
+const options = [ALL, ...langNames].flatMap(l => sortNames.map(s => `${l} - ${s}`));
+for (const type of Object.keys(TYPES)) {
+  const dir = `docs/catalog/${type}/${ID}`;
+  await mkdir(dir, { recursive: true });
+  for (const opt of options) {
+    const [lang, sort] = opt.split(' - ');
+    const metas = results[`${type}|${lang}|${sort}`];
+    const isDefault = lang === ALL && sort === 'Popular';
+    for (let skip = 0; skip < Math.max(metas.length, 1); skip += PAGE) {
+      const body = JSON.stringify({ metas: metas.slice(skip, skip + PAGE) });
+      await writeFile(`${dir}/genre=${opt}${skip ? `&skip=${skip}` : ''}.json`, body);
+      if (isDefault) await writeFile(skip ? `${dir}/skip=${skip}.json` : `${dir}.json`, body);
+    }
   }
 }
 
-await pool(jobs, 3, async ({ type, id, name, q, pages }) => {
-  if (!q.without_genres) delete q.without_genres;
-  const metas = await fetchMetas(type, q, pages);
-  const dir = `docs/catalog/${type}/${id}`;
-  await mkdir(dir, { recursive: true });
-  for (let skip = 0; skip < metas.length; skip += PAGE) {
-    const extras = [name !== 'Popular' && `genre=${name}`, skip && `skip=${skip}`].filter(Boolean).join('&');
-    await writeFile(extras ? `${dir}/${extras}.json` : `${dir}.json`, JSON.stringify({ metas: metas.slice(skip, skip + PAGE) }));
-  }
-  if (!metas.length && name === 'Popular') await writeFile(`${dir}.json`, '{"metas":[]}');
-  console.log(`${id} ${name}: ${metas.length}`);
-});
-
 const manifest = {
   id: 'community.free.world-cinema',
-  version: '2.0.0',
+  version: '3.0.0',
   name: "Max's Movie Catalog",
   description: 'Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.',
   resources: ['catalog'],
   types: ['movie', 'series'],
-  catalogs,
+  catalogs: Object.keys(TYPES).map(type => ({ type, id: ID, name: "Max's Catalog", extra: [
+    { name: 'genre', options, isRequired: false },
+    { name: 'skip', isRequired: false },
+  ] })),
 };
 await writeFile('docs/manifest.json', JSON.stringify(manifest, null, 2));
 await writeFile('docs/.nojekyll', '');

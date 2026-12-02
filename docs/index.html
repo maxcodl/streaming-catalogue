@@ -165,9 +165,8 @@ const known = {};
 
 // One page (100 titles) of one catalog file, same paths Stremio uses.
 const pageCache = {};
-function page(type, id, sort, skip) {
-  const extras = [sort !== 'Popular' && `genre=${sort}`, skip && `skip=${skip}`].filter(Boolean).join('&');
-  const url = `catalog/${type}/${id}${extras ? '/' + encodeURIComponent(extras).replace(/%3D/g, '=').replace(/%26/g, '&') : ''}.json`;
+function page(type, lang, sort, skip) {
+  const url = `catalog/${type}/max/genre=${LANGS[lang]} - ${sort}${skip ? `&skip=${skip}` : ''}.json`.replace(/ /g, '%20');
   return pageCache[url] ??= fetch(url).then(r => r.ok ? r.json() : { metas: [] }).then(j => j.metas).catch(() => []);
 }
 
@@ -221,10 +220,9 @@ function pick(change) {
 
 function startFeed(keepScroll) {
   drawFilters();
-  const ids = state.lang === 'all' ? Object.keys(LANGS).filter(k => k !== 'all') : [state.lang];
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
-  feed = { ids: ids.map(c => `${c}-${state.type}`), skip: 0, buffer: [], seen: new Set(), done: false, busy: false, shown: 0, token: {} };
+  feed = { ids: [state.lang], skip: 0, buffer: [], seen: new Set(), done: false, busy: false, shown: 0, token: {} };
   if (keepScroll) {
     const top = document.getElementById('filters').offsetTop - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--navh'));
     if (scrollY > top) scrollTo({ top, behavior: 'instant' });
