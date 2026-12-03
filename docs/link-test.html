@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>Stremio deep-link test (The Shawshank Redemption)</h1>
-<p>Close Stremio, then tap each button. Note which one opens the movie page and which lands on Home.</p>
+<p>Close Stremio, then tap each button. Note which open the movie page, which land on Home, and which do nothing.</p>
 
 <a class="t" href="stremio:///detail/movie/tt0111161">1. Current site form (3 slashes, no video id)</a>
 <code>stremio:///detail/movie/tt0111161</code>
@@ -25,5 +25,20 @@
 <a class="t" href="stremio://detail/movie/tt0111161/tt0111161">3. 2 slashes + repeated id</a>
 <code>stremio://detail/movie/tt0111161/tt0111161</code>
 
+
+<a class="t" href="stremio:///metadetails/movie/tt0111161/tt0111161">4. metadetails + repeated id</a>
+<code>stremio:///metadetails/movie/tt0111161/tt0111161</code>
+
+<a class="t" href="stremio:///search?search=shawshank">5. Search route (does ANY path route?)</a>
+<code>stremio:///search?search=shawshank</code>
+
+<a class="t" href="stremio:///library">6. Library route (does ANY path route?)</a>
+<code>stremio:///library</code>
+
+<a class="t" href="intent://detail/movie/tt0111161/tt0111161#Intent;scheme=stremio;package=com.stremio.one;end">7. Android intent URL</a>
+<code>intent://detail/movie/tt0111161/tt0111161#Intent;scheme=stremio;package=com.stremio.one;end</code>
+
+<a class="t" href="https://web.stremio.com/#/detail/movie/tt0111161/tt0111161">8. Plain https Stremio Web link</a>
+<code>https://web.stremio.com/#/detail/movie/tt0111161/tt0111161</code>
 </body>
 </html>
