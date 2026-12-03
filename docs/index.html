@@ -270,7 +270,7 @@ async function drawGenres() {
     await loadTitles();
     if (state.lang !== lang || state.type !== type) return;
     const ids = new Set(allTitles.filter(t => t.type === type && (lang === 'all' || t.lang === lang)).flatMap(t => t.genres || []));
-    names = [...ids].map(id => genreMap[id]).sort();
+    names = [...ids].map(id => genreMap[id]).filter(Boolean).sort();
   }
   chips(g, [['', 'Any genre'], ...names.map(x => [x, x])], null, 'genre', k =>
     pick({ genres: !k ? [] : state.genres.includes(k) ? state.genres.filter(x => x !== k) : [...state.genres, k] }));
@@ -292,15 +292,73 @@ let searchTimer;
 qInput.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => pick({ q: qInput.value.trim() }), 250); };
 
 // Titles that match the search, or the chosen language, genres and list, from titles.json.
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function editDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let min = i;
+    for (let j = 1; j <= b.length; j++) {
+      const v = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], cur[j - 1]);
+      cur.push(v);
+      if (v < min) min = v;
+    }
+    if (min > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function fuzzySearch(q) {
+  const qn = norm(q), qs = qn.replace(/ /g, '');
+  if (!qs) return [];
+  const qTokens = qn.split(' ').filter(Boolean), scored = [];
+  for (const t of allTitles) {
+    let score = 0;
+    if (t.squash === qs) score = 1000;
+    else if (t.norm.startsWith(qn) || t.squash.startsWith(qs)) score = 800;
+    else if (t.norm.includes(qn)) score = 700;
+    else if (t.squash.includes(qs)) score = 600;
+    else if (qTokens.length > 1) {
+      let ok = true, dist = 0;
+      for (const qt of qTokens) {
+        if (t.words.includes(qt)) continue;
+        if (t.words.some(w => w.startsWith(qt)) || (qt.length >= 3 && t.squash.includes(qt))) { dist += 0.25; continue; }
+        const maxD = qt.length >= 7 ? 2 : qt.length >= 4 ? 1 : 0;
+        let best = maxD + 1;
+        if (maxD) for (const w of t.words) { const d = editDist(qt, w, maxD); if (d < best) best = d; }
+        if (best <= maxD) dist += best; else { ok = false; break; }
+      }
+      if (ok) score = 450 - dist * 40;
+    }
+    if (!score && qs.length >= 4) {
+      const maxD = qs.length >= 7 ? 2 : 1;
+      let best = editDist(qs, t.squash, maxD);
+      for (const w of t.words) { const d = editDist(qs, w, maxD); if (d < best) best = d; }
+      if (best <= maxD) score = 350 - best * 50;
+      else if (qTokens.length === 1 && qs.length >= 5 && qs.length <= t.squash.length) {
+        let j = 0;
+        for (let i = 0; i < t.squash.length && j < qs.length; i++) if (t.squash[i] === qs[j]) j++;
+        if (j === qs.length && qs.length / t.squash.length >= 0.45) score = 200 - (t.squash.length - qs.length);
+      }
+    }
+    if (score > 0) scored.push([score, t.votes, t]);
+  }
+  scored.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  return scored.slice(0, 120).map(x => x[2]);
+}
 function localList() {
   const { type, lang, sort, genres, q } = state;
-  if (q) return allTitles.filter(t => t.name.toLowerCase().includes(q.toLowerCase()));
+  if (q) return fuzzySearch(q);
   const ids = genres.map(n => Object.keys(genreMap).find(id => genreMap[id] === n));
   const decade = /^(\d{4})s$/.exec(sort);
   const list = allTitles.filter(t => t.type === type && (lang === 'all' || t.lang === lang) && ids.every(id => t.genres?.includes(+id))
     && (!decade || (+t.releaseInfo >= +decade[1] && +t.releaseInfo < +decade[1] + 10)));
-  if (sort === 'Top Rated') list.sort((a, b) => b.imdbRating - a.imdbRating);
-  if (sort === 'New') list.sort((a, b) => b.releaseInfo - a.releaseInfo);
+  if (sort === 'Top Rated') {
+    const min = lang === 'ml' || lang === 'hi' || lang === 'ta' ? (type === 'series' ? 5 : 25) : (type === 'series' ? 100 : 200);
+    list.sort((a, b) => ((b.votes >= min) - (a.votes >= min)) || ((b.imdbRating || 0) - (a.imdbRating || 0)) || (b.votes - a.votes));
+  }
+  if (sort === 'New') list.sort((a, b) => (+b.releaseInfo || 0) - (+a.releaseInfo || 0));
   return list;
 }
 
@@ -353,7 +411,11 @@ let relatedMap, titleIndex, allTitles, genreMap, titlesReady, relatedReady;
 const loadTitles = () => titlesReady ??= Promise.all([fetch('titles.json').then(r => r.json()), fetch('genres.json').then(r => r.json())]).then(([titles, genres]) => {
   titleIndex = titles;
   genreMap = genres;
-  allTitles = Object.entries(titles).map(([id, t]) => ({ id, type: t[0], name: t[1], poster: t[2], releaseInfo: t[3], imdbRating: t[4], genres: t[5], lang: t[6] }));
+  allTitles = Object.entries(titles).map(([id, t]) => {
+    const n = norm(t[1]);
+    return { id, type: t[0], name: t[1], poster: t[2], releaseInfo: t[3], imdbRating: t[4], genres: t[5], lang: t[6], votes: t[7] || 0,
+      norm: n, squash: n.replace(/ /g, ''), words: n ? n.split(' ') : [] };
+  });
 });
 const loadRelated = () => relatedReady ??= Promise.all([
   fetch('related.json').then(r => r.ok ? r.json() : {}).then(d => relatedMap = d).catch(() => relatedMap = {}),

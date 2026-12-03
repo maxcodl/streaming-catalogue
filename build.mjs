@@ -74,9 +74,15 @@ const tmdbRecs = (kind, id) => {
 const tmdbToMeta = new Map(); // `${kind}:${tmdbId}` -> meta
 const genreOf = new Map(); // imdb id -> TMDB genre ids
 const langOf = new Map(); // imdb id -> LANGS key of the first list that held it
+const votesOf = new Map(); // imdb id -> TMDB vote_count (or scaled AniList popularity)
 
 function toMeta(m, type, id) {
-  genreOf.set(id, m.genre_ids || []);
+  if (!genreOf.has(id)) genreOf.set(id, m.genre_ids || []);
+  votesOf.set(id, Math.max(votesOf.get(id) || 0, m.vote_count || 0));
+  if (!langOf.has(id) && m.original_language) {
+    const l = m.original_language === 'ja' && (m.genre_ids || []).includes(16) ? 'anime' : m.original_language;
+    if (LANGS[l]) langOf.set(id, l);
+  }
   const date = m.release_date || m.first_air_date || '';
   return {
     id, type,
@@ -190,8 +196,12 @@ for (const e of fribb) {
 await mkdir('docs', { recursive: true });
 await writeFile('docs/anime-map.json', JSON.stringify(animeMap));
 
+const ANI_TO_TMDB = {
+  movie: { Action: 28, Adventure: 12, Comedy: 35, Drama: 18, Fantasy: 14, Horror: 27, Music: 10402, Mystery: 9648, Romance: 10749, 'Sci-Fi': 878, Thriller: 53 },
+  series: { Action: 10759, Adventure: 10759, Comedy: 35, Drama: 18, Fantasy: 10765, Horror: 27, Music: 10402, Mystery: 9648, Romance: 10749, 'Sci-Fi': 10765 },
+};
 const ANI_QUERY = `query($p:Int,$g:[String],$t:[String],$f:[MediaFormat]){Page(page:$p,perPage:50){pageInfo{hasNextPage}
-  media(type:ANIME,isAdult:false,genre_in:$g,tag_in:$t,format_in:$f,sort:POPULARITY_DESC){id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore
+  media(type:ANIME,isAdult:false,genre_in:$g,tag_in:$t,format_in:$f,sort:POPULARITY_DESC){id genres popularity title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore
     recommendations(sort:RATING_DESC,perPage:15){nodes{mediaRecommendation{id}}}}}}`;
 async function anilist(variables) {
   for (let i = 0; ; i++) {
@@ -221,6 +231,13 @@ for (const type of Object.keys(TYPES))
         metas.push({ id, type, name: m.title.english || m.title.romaji, poster: m.coverImage.extraLarge, background: m.bannerImage || undefined,
           description: (m.description || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(),
           releaseInfo: String(m.startDate?.year || ''), imdbRating: m.averageScore ? (m.averageScore / 10).toFixed(1) : undefined });
+        if (!genreOf.has(id)) {
+          const mapped = new Set([16]);
+          for (const g of m.genres || []) if (ANI_TO_TMDB[type][g]) mapped.add(ANI_TO_TMDB[type][g]);
+          genreOf.set(id, [...mapped]);
+        }
+        if (!langOf.has(id)) langOf.set(id, 'anime');
+        if (!votesOf.has(id)) votesOf.set(id, Math.round((m.popularity || 0) / 20));
         if (!related[id]) {
           const recs = [...new Set((m.recommendations?.nodes || []).map(n => animeMap[n.mediaRecommendation?.id]).filter(r => r && r !== id))];
           if (recs.length) related[id] = recs;
@@ -391,7 +408,7 @@ await pool([...tmdbToMeta.entries()], 25, async ([key, meta]) => {
 });
 const titles = {};
 for (const list of [...Object.values(results), ...Object.values(animeResults), picks.movie, picks.series]) {
-  for (const m of list) titles[m.id] ??= [m.type, m.name, m.poster, m.releaseInfo, m.imdbRating, genreOf.get(m.id), langOf.get(m.id)];
+  for (const m of list) titles[m.id] ??= [m.type, m.name, m.poster, m.releaseInfo, m.imdbRating, genreOf.get(m.id) || [], langOf.get(m.id) || 'other', votesOf.get(m.id) || 0];
 }
 await writeFile('docs/genres.json', JSON.stringify(genreNames));
 await writeFile('docs/related.json', JSON.stringify(related));
