@@ -12,44 +12,52 @@ Add-on link (Stremio / Nuvio): https://maxcodl.github.io/streaming-catalogue/man
 - Pages source is "GitHub Actions". Do not switch it to "Deploy from a branch".
 - Commit as `maxcodl <maxwantstohangout@gmail.com>`. Before pushing, always `git pull --no-rebase` first, because the bot commits `docs/` daily.
 
-## Add-on layout (manifest v3.2.0)
+## Add-on layout (manifest v3.3.0)
 - Catalogs per type (`movie`, `series`):
   - `max` = "Max's Catalog". Stremio "genre" filter = `<Language> - <List>`, e.g. `Malayalam - 1990s`.
     Languages: All, Malayalam, Hindi, Tamil, English, Japanese (live action), Korean, Anime.
     Lists: Popular, Top Rated, New, Iconic, 2020s ... 1950s. No filter = `All - Popular`.
-  - `max-anime` = "Max's Anime". Filter = Popular, a single AniList genre, or a combo like `Fantasy + Slice of Life`.
-  - `max-genre` = "Max's Genres". Filter = `<Language> - <Genre>` using TMDB's genre names (" & " becomes " + "), 5 pages sorted by popularity, only lists with titles. Required filter.
-  - `max-picks` = "Max's Picks". Personalized recommendations from Trakt + AniList history.
-- Files: `docs/catalog/<type>/<id>/genre=<option>[&skip=N].json`, 100 titles per file (Stremio pages by skip=100, 200...).
+  - `max-genre` = "Max's Genres". Filter = `<Language> - <Genre>` using TMDB's genre names (`" & "` becomes `" + "`), 5 pages sorted by popularity, only lists with titles. Required filter.
+  - `max-anime` = "Max's Anime". Filter = Popular, AniList genres, AniList tags (`Isekai`, `Reincarnation`, `School`, `Magic`, `Iyashikei` via `tag_in`), or combos like `Fantasy + Slice of Life` / `Isekai + Comedy + Slice of Life`.
+  - `max-picks` = "Max's Picks". Personalized recommendations from Trakt + AniList history (up to 100 movies + 100 series).
+- Files: `docs/catalog/<type>/<id>/genre=<option>[&skip=N].json`, 100 titles per file (Stremio pages by `skip=100, 200...`).
   Default (no filter) = `docs/catalog/<type>/<id>.json` and `<id>/skip=N.json`.
-- No in-app search: Stremio sends `search=<text>`, which a static host cannot answer (needs a live server, e.g. a Cloudflare Worker).
+- No in-app Stremio search: Stremio sends `search=<text>`, which a static host cannot answer (needs a live server, e.g. a Cloudflare Worker).
 - `docs/anime-map.json` = AniList id -> IMDb id (from Fribb/anime-lists). All ids in the add-on are IMDb `tt` ids, so streams from other add-ons work.
-- `docs/watched.json` = sorted array of watched IMDb ids (Trakt + AniList) for poster tick badges.
-- `docs/related.json` + `docs/titles.json` + `docs/genres.json` = recommendation graph + searchable/filterable title index for the web UI.
+- `docs/watched.json` = sorted array of watched IMDb ids (Trakt + AniList, excluding `PLANNING`) for poster tick badges.
+- `docs/related.json` = TMDB/AniList recommendation graph for "More like this" on title pages.
+- `docs/titles.json` + `docs/genres.json` = searchable/filterable title index (`[type, name, poster, year, rating, genreIds, lang, votes]`) + genre id -> name map (`25` TMDB genres; AniList genres mapped via `ANI_TO_TMDB` + `'anime'` lang).
 - `docs/logo.png` = add-on icon.
 
 ## Web page (`docs/index.html`, one file, no build step)
-- Netflix-style: hero banner, sticky filter chips (All, For you, languages, Movies/Series, list incl. Top Rated), endless poster grid, watched ticks, Nunito font.
-- Anime tab has multi-select genre chips (including AniList tags like Isekai, Reincarnation, School, Magic, Iyashikei sent as `tag_in`) that query AniList live and map ids via `anime-map.json`; the build throws if a tag name is not in AniList's tag list.
-- Search box (nav) and genre chips for movies/series filter `titles.json` in the browser (entry = type, name, poster, year, rating, genre ids, language key; ids -> names in `genres.json`). Hash: `#search/<q>`, `#<lang>/<type>/<sort>/<genre,genre>`.
-- Title page `#/<type>/<tt id>`: Cinemeta details, trailer, Watch buttons:
-  `stremio:///detail/<type>/<id>`, `nuvio://meta?type=<type>&id=<id>`, `https://web.stremio.com/#/detail/<type>/<id>`, and **More like this** (uses `related.json` + `titles.json`, falling back to live AniList recommendations and Cinemeta genre catalogs).
+- **Visual design**: Sleek dark glassmorphic streaming UI (`Plus Jakarta Sans`), edge-to-edge translucent top bar (`#nav`, frosted on scroll), cinematic hero with compact action bar (`Watch in Stremio`, `Nuvio`, `Web`, plus circular Watched / Watchlist / Details buttons), and borderless sticky filter strip (underline collection tabs, `Movies/Series` + sort controls, collapsible `Genres` toggle).
+- **Collections & My Library**: `All`, `For you` (`max-picks`), `My Library` (`#library/<type>/<all|watched|watchlist|rated>`), individual languages, and `Anime`.
+- **Search & Multi-genre filtering**:
+  - Nav search (`#search/<q>`, `/` shortcut, clear button) uses client-side `fuzzySearch` across `titles.json` (punctuation/diacritic stripping, squashed matching e.g. `cid moosa` -> *C.I.D. Moosa*, multi-word prefix/token matching, bounded edit-distance typo tolerance, and vote tie-breaking).
+  - Movie/series multi-genre chips filter `titles.json` locally (`#<lang>/<type>/<sort>/<genre,genre>`). **Top Rated** prioritizes titles meeting minimum vote thresholds (`25`/`5` for `ml/hi/ta`, `200`/`100` for others).
+  - Anime tab multi-select genre/tag chips query AniList live (`genre_in` + `tag_in`) and map ids via `anime-map.json`; the build throws if a tag name is not in AniList's tag list.
+- **Title page `#/<type>/<tt id>`**: Cinemeta details, trailer, user 1–10 rating picker, Watch buttons (`stremio:///detail/...`, `nuvio://meta?...`, `https://web.stremio.com/#/detail/...`), Watched/Watchlist toggles, and **More like this** (uses `related.json` + `titles.json`, falling back to live AniList recommendations and Cinemeta genre catalogs).
+- **Account & Trackers modal** (`localStorage` + JSON export/import):
+  - Display-name sign-in + JSON backup export/import.
+  - **Trakt.tv**: PKCE OAuth (`auth.trakt.tv`, no `client_secret`) + public username sync + two-way sync for watched, watchlist, and 1–10 ratings. *(Requires registering `https://maxcodl.github.io/streaming-catalogue/` in the Trakt app's Redirect URIs & CORS Origins for OAuth.)*
+  - **AniList**: Implicit Grant OAuth + username sync + two-way status/score updates.
+  - **SIMKL**: PKCE OAuth + full library sync.
+  - **Letterboxd**: Client-side `watched.csv` / `ratings.csv` import matched against `titles.json`.
+  - **MyAnimeList (MAL)**: Not supported in browser-only mode (blocks CORS; needs a Worker proxy).
+- **Mobile (`<= 760px`)**: Floating bottom glass dock (`Explore`, `For you`, `Library`, `Account`), 3-column poster grid, `@media (hover: hover)` hover guards, `overscroll-behavior: contain` on overlays, and `transform`/`opacity`-only motion.
 - Install links: `stremio://<host>/manifest.json`, `nuvio://<host>/manifest.json`.
-- Motion uses transform/opacity only; keep it that way (smoothness on phones).
 
 ## Step 1: verify anime genres — DONE
 - Verified GitHub Actions run (`5a1f11b`), live JSON endpoints, mobile 400 px layout (3 posters/row, no horizontal scroll), and Stremio Discover > Movie/Series > "Max's Anime".
 
-## Step 2: "Max's Picks" + Top Rated + Related titles + Genre/Search — IMPLEMENTED (verify live deploy after `3abe2f8`)
-- Built in `build.mjs`, `.github/workflows/refresh.yml`, and `docs/index.html`; `3abe2f8` added `max-genre`, anime tags, web search, and multi-genre filtering on top of `7f6e952`.
-- Remaining check once GitHub Actions `47036575605` turns green:
-  1. Open `https://maxcodl.github.io/streaming-catalogue/` and verify **For you**, **Top Rated**, watched ticks, **More like this**, nav search, and multi-genre filtering.
-  2. Reinstall `https://maxcodl.github.io/streaming-catalogue/manifest.json` in Stremio and check **Max's Picks**, **Max's Genres**, and **Top Rated**.
+## Step 2: "Max's Picks", Top Rated, Related titles, Genre/Search & UI Redesign — DONE (manual Stremio phone check pending)
+- Implemented and deployed: `max-picks`, `Top Rated` (with vote thresholds in `build.mjs` and `localList()`), `related.json`, `max-genre`, anime tags, `titles.json` (zero `null` genres/languages), fuzzy search, glassmorphic UI redesign, and Account/Tracker modal (`3abe2f8` → `efc4ab0` → `3af43c6` / `ade7cf8`).
+- Remaining manual check: reinstall `https://maxcodl.github.io/streaming-catalogue/manifest.json` (`v3.3.0`) in the Stremio phone app and verify **Max's Genres** and **Max's Picks** appear and page past 100.
 - Note: `max-picks` and `watched.json` are public like the rest of the site (titles/ids only).
 
 ## Step 3: watched ticks — DONE
 - `build.mjs` writes `docs/watched.json` (IMDb ids from Trakt + AniList, excluding AniList `PLANNING`).
-- `docs/index.html` loads `watched.json` and renders a green tick badge on matching posters.
+- `docs/index.html` loads `watched.json`, merges it with the signed-in user's synced trackers, and renders tick/watchlist badges on matching posters.
 
 ## Step 4: Custom filters (editable lists replacing or extending hardcoded tabs) — NEXT
 Goal: let the owner define custom filters in one place so they appear in Stremio/Nuvio AND on the web page instead of (or alongside) the default language/decade lists.
@@ -62,7 +70,7 @@ Goal: let the owner define custom filters in one place so they appear in Stremio
      - **AniList filter**: `{ id, name, type: "movie"|"series", source: "anilist", genres: ["Psychological", "Thriller"], tags: ["Seinen"], sort: "SCORE_DESC", minYear: 2010, pages: 3 }`
      - **Trakt custom/smart list**: `{ id, name, type: "movie"|"series", source: "trakt", user: "maxcodl", slug: "my-watchlist-or-list" }` (fetches `GET https://api.trakt.tv/users/<user>/lists/<slug>/items`).
 2. Update `build.mjs` to read `filters.json`, fetch each custom filter, write `docs/catalog/<type>/max-custom/genre=<name>.json` (or feed into `max` options if `mode === "replace"`), bump manifest version, and copy/write `docs/filters.json`.
-3. Update `docs/index.html` to read `filters.json` at startup so the filter chips dynamically reflect the custom filters without editing HTML/JS each time.
+3. Update `docs/index.html` to read `filters.json` at startup so the filter tabs/chips dynamically reflect the custom filters without editing HTML/JS each time.
 4. Optional convenience: trigger a rebuild anytime from GitHub > Actions > **Refresh lists** > **Run workflow** (or edit `filters.json` directly on GitHub's web UI, which auto-runs on push to `main`).
 
 ### 4B. Optional instant browser-only custom filters (no rebuild)
@@ -97,11 +105,11 @@ Goal: upgrade `buildPicksAndWatched()` in `build.mjs` from simple summed TMDB re
 - **Current (GitHub Pages + GitHub Actions)**: Free, works great for static JSON catalogs (`979` files, `~49 MiB`) and browser-only OAuth (Trakt PKCE, AniList Implicit, SIMKL PKCE, Letterboxd CSV). Limitation: soft 100 GB/month bandwidth, no cross-device user database, no server-side MAL OAuth proxy (MAL blocks browser CORS), and no dynamic per-user Stremio manifests or live Stremio in-app search.
 - **Recommended upgrade — Cloudflare Pages + Pages Functions (Workers) + D1 (SQLite)**:
   - Free tier: **unlimited static bandwidth**, up to **20,000 files** (<= 25 MiB each), **100,000 Worker requests/day**, **D1 SQLite** (5 GB storage, 5M row reads/day).
-  - Keep `node build.mjs` running daily on **GitHub Actions** (since Cloudflare Pages builds time out at 20 min while our full build takes ~26 min) and deploy `docs/` to Cloudflare Pages via `wrangler pages deploy`.
+  - Keep `node build.mjs` running daily on **GitHub Actions** (since Cloudflare Pages builds time out at 20 min while our full build takes ~26–27 min) and deploy `docs/` to Cloudflare Pages via `wrangler pages deploy`.
   - Enables cross-device user login, server-side MAL OAuth + refresh tokens in D1, dynamic per-user Stremio/Nuvio manifests (`/u/<id>/manifest.json`), in-app Stremio `search=<text>`, and live TMDB custom filter queries without exposing `TMDB_KEY`.
 - **Alternative — Vercel + Supabase** (good if moving to a React/Next.js app, 100 GB/month free Hobby bandwidth, non-commercial only) or **GitHub Pages + standalone Cloudflare Worker** (keep static site on GitHub Pages and call the Worker only for `/api/*` auth/sync and `/u/<id>/manifest.json`).
 
 ## Rules
-- Free hosting only (GitHub Pages + Actions). No servers.
+- Free hosting only (GitHub Pages + Actions, or Cloudflare Pages/Workers free tier if upgraded). No paid servers.
 - Lists only. The add-on serves no streams.
-- No secrets in the repo. Test with `node build.mjs` locally (reads `.env`) before pushing. A full build takes 10 to 20 minutes.
+- No secrets in the repo. Test with `node build.mjs` locally (reads `.env`) before pushing. A full build takes ~26–27 minutes.
