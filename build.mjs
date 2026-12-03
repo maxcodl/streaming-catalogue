@@ -72,8 +72,11 @@ const tmdbRecs = (kind, id) => {
 };
 
 const tmdbToMeta = new Map(); // `${kind}:${tmdbId}` -> meta
+const genreOf = new Map(); // imdb id -> TMDB genre ids
+const langOf = new Map(); // imdb id -> LANGS key of the first list that held it
 
 function toMeta(m, type, id) {
+  genreOf.set(id, m.genre_ids || []);
   const date = m.release_date || m.first_air_date || '';
   return {
     id, type,
@@ -86,7 +89,7 @@ function toMeta(m, type, id) {
   };
 }
 
-async function fetchMetas(type, q, pages) {
+async function fetchMetas(type, q, pages, langCode) {
   const kind = TYPES[type][1];
   const results = [];
   for (let page = 1; page <= pages; page++) {
@@ -101,6 +104,7 @@ async function fetchMetas(type, q, pages) {
     seen.add(ids[i]);
     const meta = toMeta(m, type, ids[i]);
     tmdbToMeta.set(`${kind}:${m.id}`, meta);
+    if (!langOf.has(ids[i])) langOf.set(ids[i], langCode);
     return [meta];
   });
 }
@@ -117,20 +121,35 @@ const ID = 'max';
 const ALL = 'All';
 const sortNames = Object.keys(filters('x'));
 const results = {}; // `${type}|${lang}|${sort}` -> metas
+// TMDB's own genre names per type. " & " becomes " + " because "&" splits Stremio's extra-path.
+const genreName = n => n.replace(' & ', ' + ');
+const SKIP_TV_GENRES = new Set([10764, 10767]); // reality, talk: already excluded from series lists
+const genreIds = {};
+const genreNames = {}; // id -> name, shipped to the web page
+for (const [type, [, kind]] of Object.entries(TYPES)) {
+  const list = (await tmdb(`/genre/${kind}/list`)).genres.filter(g => !(type === 'series' && SKIP_TV_GENRES.has(g.id)));
+  genreIds[type] = list.map(g => [genreName(g.name), g.id]);
+  for (const g of list) genreNames[g.id] = genreName(g.name);
+}
+const GENRE_PREFIX = 'genre:';
+const genreLangs = Object.entries(LANGS).filter(([code]) => code !== 'anime'); // anime has its own AniList catalog
+
 const jobs = [];
 for (const [langCode, [lang, langQ]] of Object.entries(LANGS))
   for (const [type, [, , dateKey]] of Object.entries(TYPES)) {
     const minVotes = (MIN_VOTES[langCode] || [200, 100])[type === 'movie' ? 0 : 1];
-    for (const [sort, [q, pages]] of Object.entries(filters(dateKey, minVotes))) {
-      const without = [langQ.without_genres, type === 'series' && '10764,10767'].filter(Boolean).join(',');
+    const without = [langQ.without_genres, type === 'series' && '10764,10767'].filter(Boolean).join(',');
+    const job = (key, q, pages) => {
       const query = { ...langQ, ...q };
       if (without) query.without_genres = without; else delete query.without_genres;
-      jobs.push({ key: `${type}|${lang}|${sort}`, type, query, pages });
-    }
+      jobs.push({ key: `${type}|${lang}|${key}`, type, query, pages, langCode });
+    };
+    for (const [sort, [q, pages]] of Object.entries(filters(dateKey, minVotes))) job(sort, q, pages);
+    if (langCode !== 'anime') for (const [name, id] of genreIds[type]) job(GENRE_PREFIX + name, { sort_by: 'popularity.desc', with_genres: id }, 5);
   }
 
-await pool(jobs, 3, async ({ key, type, query, pages }) => {
-  results[key] = await fetchMetas(type, query, pages);
+await pool(jobs, 3, async ({ key, type, query, pages, langCode }) => {
+  results[key] = await fetchMetas(type, query, pages, langCode);
   console.log(`${key}: ${results[key].length}`);
 });
 
@@ -145,11 +164,22 @@ for (const type of Object.keys(TYPES))
     results[`${type}|${ALL}|${sort}`] = mixed;
   }
 
+// "All" for genre lists: every language except anime, one from each in turn.
+for (const type of Object.keys(TYPES))
+  for (const [name] of genreIds[type]) {
+    const lists = genreLangs.map(([, [l]]) => results[`${type}|${l}|${GENRE_PREFIX}${name}`]);
+    const seen = new Set(), mixed = [];
+    for (let i = 0; i < Math.max(...lists.map(l => l.length)); i++)
+      for (const l of lists) if (l[i] && !seen.has(l[i].id)) { seen.add(l[i].id); mixed.push(l[i]); }
+    results[`${type}|${ALL}|${GENRE_PREFIX}${name}`] = mixed;
+  }
+
 // ---- Anime by genre from AniList, matched to IMDb ids via the Fribb anime-lists map ----
 const ANIME_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
-const ANIME_COMBOS = [['Fantasy', 'Slice of Life'], ['Action', 'Fantasy'], ['Adventure', 'Fantasy'], ['Romance', 'Comedy'], ['Romance', 'Slice of Life'], ['Romance', 'Drama'],
+const ANIME_TAGS = ['Isekai', 'Reincarnation', 'School', 'Magic', 'Iyashikei']; // AniList tags, not genres
+const ANIME_COMBOS = [['Isekai', 'Comedy'], ['Isekai', 'Fantasy'], ['Isekai', 'Action'], ['Isekai', 'Comedy', 'Slice of Life'], ['Reincarnation', 'Fantasy'], ['Fantasy', 'Slice of Life'], ['Action', 'Fantasy'], ['Adventure', 'Fantasy'], ['Romance', 'Comedy'], ['Romance', 'Slice of Life'], ['Romance', 'Drama'],
   ['Comedy', 'Slice of Life'], ['Action', 'Sci-Fi'], ['Mystery', 'Psychological'], ['Action', 'Supernatural'], ['Sports', 'Drama'], ['Horror', 'Mystery']];
-const animeOptions = ['Popular', ...ANIME_GENRES, ...ANIME_COMBOS.map(c => c.join(' + '))];
+const animeOptions = ['Popular', ...ANIME_GENRES, ...ANIME_TAGS, ...ANIME_COMBOS.map(c => c.join(' + '))];
 
 const fribb = await (await fetch('https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-full.json')).json();
 const animeMap = {};
@@ -160,8 +190,8 @@ for (const e of fribb) {
 await mkdir('docs', { recursive: true });
 await writeFile('docs/anime-map.json', JSON.stringify(animeMap));
 
-const ANI_QUERY = `query($p:Int,$g:[String],$f:[MediaFormat]){Page(page:$p,perPage:50){pageInfo{hasNextPage}
-  media(type:ANIME,isAdult:false,genre_in:$g,format_in:$f,sort:POPULARITY_DESC){id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore
+const ANI_QUERY = `query($p:Int,$g:[String],$t:[String],$f:[MediaFormat]){Page(page:$p,perPage:50){pageInfo{hasNextPage}
+  media(type:ANIME,isAdult:false,genre_in:$g,tag_in:$t,format_in:$f,sort:POPULARITY_DESC){id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore
     recommendations(sort:RATING_DESC,perPage:15){nodes{mediaRecommendation{id}}}}}}`;
 async function anilist(variables) {
   for (let i = 0; ; i++) {
@@ -172,13 +202,18 @@ async function anilist(variables) {
     await new Promise(s => setTimeout(s, (Number(r?.headers.get('retry-after')) || 30) * 1000));
   }
 }
+const tagNames = new Set((await (await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ query: '{MediaTagCollection{name}}' }) })).json()).data.MediaTagCollection.map(t => t.name));
+for (const t of ANIME_TAGS) if (!tagNames.has(t)) throw new Error(`Unknown AniList tag: ${t}`);
 const animeResults = {}; // `${type}|${option}` -> metas
 const related = {}; // imdbId -> [recImdbId, ...]
 for (const type of Object.keys(TYPES))
   for (const opt of animeOptions) {
     const seen = new Set(), metas = [];
     for (let p = 1; p <= 4; p++) {
-      const page = await anilist({ p, g: opt === 'Popular' ? undefined : opt.split(' + '), f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'] });
+      const parts = opt === 'Popular' ? [] : opt.split(' + ');
+      const genres = parts.filter(x => !ANIME_TAGS.includes(x)), tags = parts.filter(x => ANIME_TAGS.includes(x)); // AniList treats [] as "match nothing"
+      const page = await anilist({ p, g: genres.length ? genres : undefined, t: tags.length ? tags : undefined, f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'] });
       for (const m of page.media) {
         const id = animeMap[m.id];
         if (!id || seen.has(id) || !m.coverImage?.extraLarge) continue;
@@ -356,8 +391,9 @@ await pool([...tmdbToMeta.entries()], 25, async ([key, meta]) => {
 });
 const titles = {};
 for (const list of [...Object.values(results), ...Object.values(animeResults), picks.movie, picks.series]) {
-  for (const m of list) titles[m.id] ??= [m.type, m.name, m.poster, m.releaseInfo, m.imdbRating];
+  for (const m of list) titles[m.id] ??= [m.type, m.name, m.poster, m.releaseInfo, m.imdbRating, genreOf.get(m.id), langOf.get(m.id)];
 }
+await writeFile('docs/genres.json', JSON.stringify(genreNames));
 await writeFile('docs/related.json', JSON.stringify(related));
 await writeFile('docs/titles.json', JSON.stringify(titles));
 
@@ -384,6 +420,19 @@ for (const type of Object.keys(TYPES)) {
   await mkdir(dir, { recursive: true });
   await writePages(dir, picks[type]);
 }
+const genreOptions = {}; // type -> "Language - Genre" options that have titles
+for (const type of Object.keys(TYPES)) {
+  const dir = `docs/catalog/${type}/max-genre`;
+  await mkdir(dir, { recursive: true });
+  genreOptions[type] = [];
+  for (const lang of [ALL, ...genreLangs.map(([, [l]]) => l)])
+    for (const [name] of genreIds[type]) {
+      const metas = results[`${type}|${lang}|${GENRE_PREFIX}${name}`];
+      if (!metas.length) continue;
+      genreOptions[type].push(`${lang} - ${name}`);
+      await writePages(dir, metas, `genre=${lang} - ${name}`);
+    }
+}
 const options = [ALL, ...langNames].flatMap(l => sortNames.map(s => `${l} - ${s}`));
 for (const type of Object.keys(TYPES)) {
   const dir = `docs/catalog/${type}/${ID}`;
@@ -398,14 +447,15 @@ for (const type of Object.keys(TYPES)) {
 
 const manifest = {
   id: 'community.free.world-cinema',
-  version: '3.2.0',
+  version: '3.3.0',
   name: "Max's Movie Catalog",
   logo: 'https://maxcodl.github.io/streaming-catalogue/logo.png',
-  description: 'Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic or decade. Lists only; streams come from your other add-ons.',
+  description: 'Malayalam, Hindi, Tamil, English, Japanese and Korean movies and series, plus anime. Filter by Popular, New, Iconic, decade or genre. Lists only; streams come from your other add-ons.',
   resources: ['catalog'],
   types: ['movie', 'series'],
   catalogs: Object.keys(TYPES).flatMap(type => [
     { type, id: ID, name: "Max's Catalog", extra: [{ name: 'genre', options, isRequired: false }, { name: 'skip', isRequired: false }] },
+    { type, id: 'max-genre', name: "Max's Genres", extra: [{ name: 'genre', options: genreOptions[type], isRequired: true }, { name: 'skip', isRequired: false }] },
     { type, id: 'max-anime', name: "Max's Anime", extra: [{ name: 'genre', options: animeOptions, isRequired: false }, { name: 'skip', isRequired: false }] },
     { type, id: 'max-picks', name: "Max's Picks", extra: [{ name: 'skip', isRequired: false }] },
   ]),

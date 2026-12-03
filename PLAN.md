@@ -20,6 +20,8 @@ Add-on link (Stremio / Nuvio): https://maxcodl.github.io/streaming-catalogue/man
   - `max-anime` = "Max's Anime". Filter = Popular, a single AniList genre, or a combo like `Fantasy + Slice of Life`.
 - Files: `docs/catalog/<type>/<id>/genre=<option>[&skip=N].json`, 100 titles per file (Stremio pages by skip=100, 200...).
   Default (no filter) = `docs/catalog/<type>/<id>.json` and `<id>/skip=N.json`.
+- `max-genre` = "Max's Genres". Filter = `<Language> - <Genre>` using TMDB's genre names (" & " becomes " + "), 5 pages sorted by popularity, only lists with titles. Required filter.
+- No in-app search: Stremio sends `search=<text>`, which a static host cannot answer (needs a live server, e.g. a Cloudflare Worker).
 - `docs/anime-map.json` = AniList id -> IMDb id (from Fribb/anime-lists). All ids in the add-on are IMDb `tt` ids, so streams from other add-ons work.
 - `docs/logo.png` = add-on icon.
 
@@ -28,6 +30,8 @@ Add-on link (Stremio / Nuvio): https://maxcodl.github.io/streaming-catalogue/man
 - Anime tab has multi-select genre chips that query AniList live (genre_in = all chosen genres) and map ids via `anime-map.json`.
 - Title page `#/<type>/<tt id>`: Cinemeta details, trailer, Watch buttons:
   `stremio:///detail/<type>/<id>`, `nuvio://meta?type=<type>&id=<id>`, `https://web.stremio.com/#/detail/<type>/<id>`.
+- Search box (nav) and genre chips for movies/series filter `titles.json` in the browser (entry = type, name, poster, year, rating, genre ids, language key; ids -> names in `genres.json`). Hash: `#search/<q>`, `#<lang>/<type>/<sort>/<genre,genre>`.
+- Anime genre chips include AniList tags (Isekai, Reincarnation, School, Magic, Iyashikei) sent as `tag_in`; the build throws if a tag name is not in AniList's tag list.
 - Install links: `stremio://<host>/manifest.json`, `nuvio://<host>/manifest.json`.
 - Motion uses transform/opacity only; keep it that way (smoothness on phones).
 

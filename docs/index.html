@@ -25,7 +25,9 @@
   nav { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--navh); display: flex; align-items: center; gap: 16px; padding: 0 4vw;
         background: linear-gradient(#000c, #0000); transition: background .3s; }
   nav.solid { background: #0b0b0d; }
-  .logo { font-weight: 900; font-size: 21px; letter-spacing: .5px; color: var(--accent); white-space: nowrap; text-decoration: none; flex: 1; }
+  .logo { font-weight: 900; font-size: 21px; letter-spacing: .5px; color: var(--accent); white-space: nowrap; text-decoration: none; }
+  #q { flex: 1; min-width: 0; max-width: 320px; margin-left: auto; background: #ffffff1a; border: 1px solid transparent; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 14px; font-weight: 700; color: inherit; }
+  #q:focus { outline: none; border-color: #fff9; background: #ffffff26; }
   .menu { position: relative; }
   .ghost { background: #ffffff1a; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; white-space: nowrap; font-size: 14px; font-weight: 800; text-decoration: none; display: inline-block; transition: background .2s; }
   .ghost:hover { background: #ffffff33; }
@@ -98,7 +100,8 @@
   @media (max-width: 760px) {
     :root { --navh: 54px; }
     nav { padding: 0 16px; background: #0b0b0de6; }
-    .logo { font-size: 18px; }
+    .logo { font-size: 15px; }
+    nav { gap: 8px; }
     .hero { min-height: 70vh; padding: 0 16px 9vh; text-align: center; justify-content: center; background-image: var(--tall); background-position: center top; }
     .hero::after { background: linear-gradient(#0b0b0d55 0%, #0000 30%, #0b0b0dcc 65%, var(--bg)); }
     .hero > div { max-width: 100%; }
@@ -122,6 +125,7 @@
 <body>
 <nav id="nav">
   <a class="logo" href="#">MAX'S MOVIES</a>
+  <input id="q" type="search" placeholder="Search titles" autocomplete="off" aria-label="Search titles">
   <div class="menu">
     <button class="ghost" id="addBtn">Add to app</button>
     <div class="drop" id="drop">
@@ -182,14 +186,16 @@ function page(type, lang, sort, skip) {
 }
 
 // ---- Anime by genre: live from AniList (any mix of genres), matched to IMDb ids ----
+const ANIME_TAGS = ['Isekai', 'Reincarnation', 'School', 'Magic', 'Iyashikei']; // AniList tags, not genres
 const ANIME_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music', 'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller'];
 let animeMap;
 const loadAnimeMap = () => animeMap ??= fetch('anime-map.json').then(r => r.json()).catch(() => ({}));
-const ANI_QUERY = `query($p:Int,$g:[String],$f:[MediaFormat],$s:[MediaSort],$sn:MediaStatus,$pg:Int,$a:FuzzyDateInt,$b:FuzzyDateInt){
-  Page(page:$p,perPage:50){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,genre_in:$g,format_in:$f,sort:$s,status_not:$sn,popularity_greater:$pg,startDate_greater:$a,startDate_lesser:$b){
+const ANI_QUERY = `query($p:Int,$g:[String],$t:[String],$f:[MediaFormat],$s:[MediaSort],$sn:MediaStatus,$pg:Int,$a:FuzzyDateInt,$b:FuzzyDateInt){
+  Page(page:$p,perPage:50){pageInfo{hasNextPage} media(type:ANIME,isAdult:false,genre_in:$g,tag_in:$t,format_in:$f,sort:$s,status_not:$sn,popularity_greater:$pg,startDate_greater:$a,startDate_lesser:$b){
     id title{english romaji} description(asHtml:false) coverImage{extraLarge} bannerImage startDate{year} averageScore}}}`;
 async function aniPage(type, genres, sort, n) {
-  const v = { p: n, g: genres, f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'], s: ['POPULARITY_DESC'] };
+  const g = genres.filter(x => !ANIME_TAGS.includes(x)), t = genres.filter(x => ANIME_TAGS.includes(x)); // AniList treats [] as "match nothing"
+  const v = { p: n, g: g.length ? g : undefined, t: t.length ? t : undefined, f: type === 'movie' ? ['MOVIE'] : ['TV', 'TV_SHORT', 'ONA'], s: ['POPULARITY_DESC'] };
   if (sort === 'Top Rated') { v.s = ['SCORE_DESC']; v.pg = 5000; }
   else if (sort === 'New') { v.s = ['START_DATE_DESC']; v.sn = 'NOT_YET_RELEASED'; }
   else if (sort === 'Iconic') { v.s = ['FAVOURITES_DESC']; v.pg = 10000; }
@@ -230,7 +236,7 @@ function setHero(m, full, again) {
 const cardHtml = (m, i) => `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}">${watchedSet.has(m.id) ? ICON_TICK : ''}<img loading="lazy" src="${esc(m.poster)}" alt="" onload="this.classList.add('ok')"><span class="cap">${esc(m.name)}<br><small>${esc(m.releaseInfo)}${m.imdbRating ? ' &middot; ' + esc(m.imdbRating) : ''}</small></span></a>`;
 
 // ---- Browse: filters + endless grid ----
-const state = { lang: 'all', type: 'movie', sort: 'Popular', genres: [] };
+const state = { lang: 'all', type: 'movie', sort: 'Popular', genres: [], q: '' };
 let feed; // current endless list
 let heroMeta;
 
@@ -250,32 +256,64 @@ function drawFilters() {
     b.classList.toggle('on', b.dataset.k === state.type || b.dataset.k === state.sort);
     if (TYPES[b.dataset.k]) b.classList.add('type');
   });
-  // Anime only: tap several genres to combine them (e.g. Fantasy + Slice of Life)
+  drawGenres();
+}
+
+// Tap several genres to combine them. Anime asks AniList; everything else filters our own titles.json.
+async function drawGenres() {
+  const { lang, type } = state;
   const g = document.getElementById('genreChips');
-  g.hidden = state.lang !== 'anime';
-  chips(g, [['', 'Any genre'], ...ANIME_GENRES.map(x => [x, x])], null, 'genre', k =>
+  g.hidden = lang === 'picks' || !!state.q;
+  if (g.hidden) return;
+  let names = [...ANIME_GENRES, ...ANIME_TAGS];
+  if (lang !== 'anime') {
+    await loadTitles();
+    if (state.lang !== lang || state.type !== type) return;
+    const ids = new Set(allTitles.filter(t => t.type === type && (lang === 'all' || t.lang === lang)).flatMap(t => t.genres || []));
+    names = [...ids].map(id => genreMap[id]).sort();
+  }
+  chips(g, [['', 'Any genre'], ...names.map(x => [x, x])], null, 'genre', k =>
     pick({ genres: !k ? [] : state.genres.includes(k) ? state.genres.filter(x => x !== k) : [...state.genres, k] }));
   g.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.k ? state.genres.includes(b.dataset.k) : !state.genres.length));
 }
 
-const stateHash = () => state.lang === 'picks'
-  ? `#picks/${state.type}`
-  : `#${state.lang}/${state.type}/${state.sort}${state.lang === 'anime' && state.genres.length ? '/' + encodeURIComponent(state.genres.join('+')) : ''}`;
+const qInput = document.getElementById('q');
+const stateHash = () => state.q ? `#search/${encodeURIComponent(state.q)}`
+  : state.lang === 'picks' ? `#picks/${state.type}`
+  : `#${state.lang}/${state.type}/${state.sort}${state.genres.length ? '/' + encodeURIComponent(state.genres.join(',')) : ''}`;
 function pick(change) {
   Object.assign(state, change);
-  if (state.lang !== 'anime') state.genres = [];
+  if ('lang' in change || 'type' in change) state.genres = []; // genre names differ between movies, series and anime
+  if (!('q' in change)) { state.q = ''; qInput.value = ''; }
   history.replaceState(null, '', stateHash());
   startFeed(true);
+}
+let searchTimer;
+qInput.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => pick({ q: qInput.value.trim() }), 250); };
+
+// Titles that match the search, or the chosen language, genres and list, from titles.json.
+function localList() {
+  const { type, lang, sort, genres, q } = state;
+  if (q) return allTitles.filter(t => t.name.toLowerCase().includes(q.toLowerCase()));
+  const ids = genres.map(n => Object.keys(genreMap).find(id => genreMap[id] === n));
+  const decade = /^(\d{4})s$/.exec(sort);
+  const list = allTitles.filter(t => t.type === type && (lang === 'all' || t.lang === lang) && ids.every(id => t.genres?.includes(+id))
+    && (!decade || (+t.releaseInfo >= +decade[1] && +t.releaseInfo < +decade[1] + 10)));
+  if (sort === 'Top Rated') list.sort((a, b) => b.imdbRating - a.imdbRating);
+  if (sort === 'New') list.sort((a, b) => b.releaseInfo - a.releaseInfo);
+  return list;
 }
 
 function startFeed(keepScroll) {
   drawFilters();
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
-  const { type, lang, sort, genres } = state;
+  const { type, lang, sort, genres, q } = state;
   let n = 0;
   feed = { buffer: [], seen: new Set(), done: false, busy: false, shown: 0,
-    next: genres.length
+    next: q || (genres.length && lang !== 'anime')
+      ? async () => { await loadTitles(); return { metas: localList(), done: true }; }
+      : genres.length
       ? () => aniPage(type, genres, sort, ++n)
       : () => page(type, lang, sort, 100 * n++).then(metas => ({ metas, done: !metas.length })) };
   if (keepScroll) {
@@ -311,10 +349,15 @@ const nearBottom = () => !document.getElementById('browse').hidden && innerHeigh
 addEventListener('scroll', () => { if (feed && nearBottom()) more(); }, { passive: true });
 
 // ---- Title page: our data first, then cast, runtime and trailer from Cinemeta ----
-let relatedMap, titleIndex, relatedReady;
+let relatedMap, titleIndex, allTitles, genreMap, titlesReady, relatedReady;
+const loadTitles = () => titlesReady ??= Promise.all([fetch('titles.json').then(r => r.json()), fetch('genres.json').then(r => r.json())]).then(([titles, genres]) => {
+  titleIndex = titles;
+  genreMap = genres;
+  allTitles = Object.entries(titles).map(([id, t]) => ({ id, type: t[0], name: t[1], poster: t[2], releaseInfo: t[3], imdbRating: t[4], genres: t[5], lang: t[6] }));
+});
 const loadRelated = () => relatedReady ??= Promise.all([
   fetch('related.json').then(r => r.ok ? r.json() : {}).then(d => relatedMap = d).catch(() => relatedMap = {}),
-  fetch('titles.json').then(r => r.ok ? r.json() : {}).then(d => titleIndex = d).catch(() => titleIndex = {}),
+  loadTitles(),
 ]);
 function titleCard(id) {
   if (known[id]) return known[id];
@@ -383,9 +426,11 @@ function route() {
   document.getElementById('detailView').hidden = true;
   document.getElementById('browse').hidden = false;
   const [lang, type, sort, g] = location.hash.slice(1).split('/');
-  const wanted = { lang: LANGS[lang] ? lang : 'all', type: TYPES[type] ? type : 'movie', sort: SORTS.includes(decodeURIComponent(sort)) ? decodeURIComponent(sort) : 'Popular',
-    genres: lang === 'anime' && g ? decodeURIComponent(g).split('+').filter(x => ANIME_GENRES.includes(x)) : [] };
-  const same = feed && wanted.lang === state.lang && wanted.type === state.type && wanted.sort === state.sort && wanted.genres.join() === state.genres.join();
+  const wanted = lang === 'search'
+    ? { ...state, q: decodeURIComponent(type || '') }
+    : { lang: LANGS[lang] ? lang : 'all', type: TYPES[type] ? type : 'movie', sort: SORTS.includes(decodeURIComponent(sort)) ? decodeURIComponent(sort) : 'Popular',
+        genres: g ? decodeURIComponent(g).split(',') : [], q: '' };
+  const same = feed && wanted.lang === state.lang && wanted.type === state.type && wanted.sort === state.sort && wanted.genres.join() === state.genres.join() && wanted.q === state.q;
   const fromDetail = lastHash.startsWith('#/');
   lastHash = location.hash;
   if (same && fromDetail) {
@@ -394,6 +439,7 @@ function route() {
     return;
   }
   Object.assign(state, wanted);
+  if (qInput.value.trim() !== state.q) qInput.value = state.q;
   scrollTo({ top: 0, behavior: 'instant' });
   startFeed();
 }
