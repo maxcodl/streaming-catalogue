@@ -77,7 +77,8 @@
     align-items: center;
     gap: 12px;
     padding: 0 4vw;
-    background: linear-gradient(180deg, rgba(7, 8, 13, 0.86) 0%, rgba(7, 8, 13, 0.42) 68%, transparent 100%);
+    background: linear-gradient(180deg, rgba(7, 8, 13, 0.86) 0%, rgba(7, 8, 13, 0.42) 68%, transparent 100%) no-repeat;
+    background-origin: border-box;
     border-bottom: 1px solid transparent;
     transition: background-color .3s var(--ease), border-color .3s var(--ease);
   }
@@ -356,7 +357,8 @@
   }
   .chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; align-items: center; }
   .chips::-webkit-scrollbar { display: none; }
-  #langChips { gap: 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  #langChips { gap: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  #langChips .sep { height: 14px; margin: 0 2px; background: rgba(255, 255, 255, 0.10); }
   #langChips .chip {
     border: 0;
     background: none;
@@ -365,12 +367,22 @@
     border-bottom: 2px solid transparent;
     color: var(--dim);
     font-size: 13.5px;
-    font-weight: 700;
+    font-weight: 600;
   }
   @media (hover: hover) { #langChips .chip:hover { color: #fff; background: none; } }
-  #langChips .chip.on { color: #fff; border-bottom-color: var(--accent); background: none; }
+  #langChips .chip.on { color: #fff; font-weight: 700; border-bottom-color: var(--accent); background: none; }
 
-  #sortChips { padding: 9px 0; gap: 4px; }
+  #sortChips { padding: 9px 0; gap: 6px; }
+  .type-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--r-pill);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+  }
   .chip {
     border: 1px solid transparent;
     background: transparent;
@@ -383,17 +395,72 @@
     color: var(--dim);
     transition: background-color .18s, color .18s, border-color .18s, transform .18s var(--ease);
   }
+  .type-seg .chip { padding: 4px 11px; font-size: 12.5px; border: 0; }
+  .type-seg .chip.on { background: rgba(255, 255, 255, 0.16); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
   @media (hover: hover) { .chip:hover { color: #fff; background: rgba(255, 255, 255, 0.07); } }
   .chip:active { transform: scale(0.95); }
-  .chip.on { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.16); }
-  .chip.type { color: var(--dim); }
-  .chip.type.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; font-weight: 700; }
-  .chip.genres-toggle { margin-left: auto; border-color: rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: var(--fg); }
-  .chip.genres-toggle.on { border-color: rgba(255, 123, 84, 0.65); background: rgba(255, 123, 84, 0.18); color: #ffd4c4; }
-  #genreChips { padding: 2px 0 11px; gap: 6px; }
+  .chip.on { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .filter-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .decade-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    border-radius: var(--r-pill);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--dim);
+    transition: background-color .18s, border-color .18s, color .18s;
+  }
+  @media (hover: hover) { .decade-wrap:hover { color: #fff; border-color: rgba(255, 255, 255, 0.20); background: rgba(255, 255, 255, 0.08); } }
+  .decade-wrap.on { border-color: rgba(255, 123, 84, 0.55); background: rgba(255, 123, 84, 0.16); color: #ffd4c4; }
+  .decade-sel {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    padding: 0 26px 0 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+    border-radius: var(--r-pill);
+  }
+  .decade-sel:focus { outline: none; }
+  .decade-wrap:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+  .decade-sel option { background: #121521; color: var(--fg); }
+  .decade-wrap svg {
+    position: absolute;
+    right: 9px;
+    width: 13px;
+    height: 13px;
+    pointer-events: none;
+    opacity: 0.75;
+  }
+  .chip.genres-toggle {
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    border-color: rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--dim);
+  }
+  @media (hover: hover) { .chip.genres-toggle:hover { color: #fff; border-color: rgba(255, 255, 255, 0.20); background: rgba(255, 255, 255, 0.08); } }
+  .chip.genres-toggle.on { border-color: rgba(255, 123, 84, 0.55); background: rgba(255, 123, 84, 0.16); color: #ffd4c4; }
+  #genreChips { padding: 0 0 10px; gap: 6px; }
   #genreChips .chip { border-color: rgba(255, 255, 255, 0.10); background: rgba(255, 255, 255, 0.03); font-size: 12.5px; padding: 4px 11px; }
   #genreChips .chip.genre.on { background: rgba(255, 123, 84, 0.22); color: #ffd4c4; border-color: rgba(255, 123, 84, 0.65); }
-  .sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.14); flex: 0 0 1px; margin: 0 6px; }
+  .sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.11); flex: 0 0 1px; margin: 0 4px; }
 
   /* Poster Grid */
   .grid {
@@ -616,6 +683,27 @@
   .mini-btn.danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.12); }
   .hint { font-size: 12.5px; color: var(--dim); margin: 0; line-height: 1.45; }
   .hint code { background: rgba(255, 255, 255, 0.08); padding: 1px 5px; border-radius: 5px; font-size: 11.5px; word-break: break-all; }
+  details.adv {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  details.adv summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--dim);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.adv summary::-webkit-details-marker { display: none; }
+  details.adv summary::after { content: '+'; font-size: 15px; opacity: 0.7; }
+  details.adv[open] summary::after { content: '−'; }
+  details.adv .adv-body { display: grid; gap: 10px; margin-top: 10px; }
 
   /* Toast */
   .toast {
@@ -784,10 +872,14 @@
 
 <script>
 const LANGS = { all: 'All', picks: 'For you', library: 'My Library', ml: 'Malayalam', hi: 'Hindi', ta: 'Tamil', en: 'English', ja: 'Japanese', ko: 'Korean', anime: 'Anime' };
-const SORTS = ['Popular', 'Top Rated', 'New', 'Iconic', '2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
+const PRIMARY_SORTS = ['Popular', 'Top Rated', 'New', 'Iconic'];
+const DECADES = ['2020s', '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
+const SORTS = [...PRIMARY_SORTS, ...DECADES];
 const TYPES = { movie: 'Movies', series: 'Series' };
 const BATCH = 60;
 const DEFAULT_TRAKT_ID = '3c9Co_ZoqdPhf39dttrYjvfH3-4eNW-Dq3n7BuZ2ktk';
+const DEFAULT_ANILIST_ID = '21639';
+const DEFAULT_SIMKL_ID = '';
 const REDIRECT_URI = location.origin + location.pathname;
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -820,20 +912,26 @@ const store = {
   ratings: {},
   ...loadStore(),
 };
-store.trakt = { clientId: DEFAULT_TRAKT_ID, username: '', token: '', refresh: '', ...store.trakt };
-store.anilist = { clientId: '', username: '', token: '', ...store.anilist };
-store.simkl = { clientId: '', token: '', ...store.simkl };
+store.trakt = { username: '', token: '', refresh: '', ...store.trakt, clientId: store.trakt?.clientId || DEFAULT_TRAKT_ID };
+store.anilist = { username: '', token: '', ...store.anilist, clientId: store.anilist?.clientId || DEFAULT_ANILIST_ID };
+store.simkl = { token: '', ...store.simkl, clientId: store.simkl?.clientId || DEFAULT_SIMKL_ID };
 store.ratings = store.ratings || {};
 const saveStore = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch {} updateAccountUI(); };
 
 const known = {};
 let baseWatched = new Set();
-let watchedSet = new Set(store.watched || []);
-let watchlistSet = new Set(store.watchlist || []);
+let watchedSet = new Set();
+let watchlistSet = new Set();
+const hasPersonalAccount = () => Boolean(
+  store.user || store.trakt.token || store.trakt.username ||
+  store.anilist.token || store.anilist.username || store.simkl.token ||
+  store.watched?.length || store.watchlist?.length || Object.keys(store.ratings || {}).length
+);
 function rebuildTrackingSets() {
-  watchedSet = new Set([...baseWatched, ...(store.watched || [])]);
+  watchedSet = hasPersonalAccount() ? new Set(store.watched || []) : new Set([...baseWatched, ...(store.watched || [])]);
   watchlistSet = new Set(store.watchlist || []);
 }
+rebuildTrackingSets();
 const watchedReady = fetch('watched.json').then(r => r.ok ? r.json() : []).then(ids => {
   baseWatched = new Set(ids);
   rebuildTrackingSets();
@@ -915,12 +1013,12 @@ async function handleOAuthCallback() {
       await syncAniList(true);
       toast(`Connected AniList (${store.anilist.username || 'ok'})`);
     } catch { saveStore(); }
-    return;
+    return true;
   }
   const qp = new URLSearchParams(location.search);
   const code = qp.get('code'), st = qp.get('state');
   const expected = sessionStorage.getItem('oauth_state'), verifier = sessionStorage.getItem('pkce_verifier');
-  if (!code || !st || st !== expected || !verifier) return;
+  if (!code || !st || st !== expected || !verifier) return false;
   sessionStorage.removeItem('oauth_state');
   sessionStorage.removeItem('pkce_verifier');
   history.replaceState(null, '', location.pathname + location.hash);
@@ -941,6 +1039,7 @@ async function handleOAuthCallback() {
       await syncTrakt(true);
       toast(`Connected Trakt (${store.trakt.username || 'ok'})`);
     } catch { toast('Trakt OAuth failed — check Redirect URI & CORS origin in your Trakt app'); }
+    return true;
   } else if (st.startsWith('simkl:')) {
     try {
       const tok = await fetch('https://api.simkl.com/oauth2/token', {
@@ -954,7 +1053,9 @@ async function handleOAuthCallback() {
       await syncSimkl(true);
       toast('Connected SIMKL');
     } catch { toast('SIMKL OAuth failed — check Redirect URI in your SIMKL app'); }
+    return true;
   }
+  return false;
 }
 
 async function syncTrakt(quiet) {
@@ -1148,11 +1249,12 @@ function renderAccountModal() {
   const traktOn = Boolean(store.trakt.token || store.trakt.username);
   const aniOn = Boolean(store.anilist.token || store.anilist.username);
   const simklOn = Boolean(store.simkl.token);
+  const personal = hasPersonalAccount();
   acctPanel.innerHTML = `
     <div class="modal-head">
       <div>
         <h2 id="acctTitle">${store.user ? `Welcome, ${esc(store.user.name)}` : 'Account & Trackers'}</h2>
-        <p class="hint">Sync your watched movies, anime, watchlist, and ratings across trackers.</p>
+        <p class="hint">Sign in with your own accounts to sync watched history, watchlist, and ratings in this browser.</p>
       </div>
       <button class="close-btn" id="closeAcct" type="button" aria-label="Close">&times;</button>
     </div>
@@ -1160,14 +1262,14 @@ function renderAccountModal() {
     <div class="tracker-card">
       <div class="tracker-top">
         <span class="tracker-title">Profile</span>
-        <span class="status-pill ${store.user ? 'on' : ''}">${store.user ? 'Signed in' : 'Guest'}</span>
+        <span class="status-pill ${personal ? 'on' : ''}">${store.user ? 'Signed in' : personal ? 'Connected' : 'Guest'}</span>
       </div>
       <div class="field-row">
         <input class="inp" id="profName" placeholder="Your display name" value="${esc(store.user?.name || '')}">
         <button class="mini-btn primary" id="saveProf" type="button">${store.user ? 'Update' : 'Sign in'}</button>
-        ${store.user ? '<button class="mini-btn danger" id="signOutBtn" type="button">Sign out</button>' : ''}
+        ${personal ? '<button class="mini-btn danger" id="signOutBtn" type="button">Sign out</button>' : ''}
       </div>
-      <p class="hint">Stored in your browser. Use Export/Import below to move your profile between devices.</p>
+      <p class="hint">Saved locally in your browser. Signing in gives you your own clean library separate from the default catalog.</p>
     </div>
 
     <div class="tracker-grid">
@@ -1177,15 +1279,11 @@ function renderAccountModal() {
           <span class="status-pill ${traktOn ? 'on' : ''}">${store.trakt.token ? 'OAuth connected' : store.trakt.username ? 'Username synced' : 'Not connected'}</span>
         </div>
         <div class="field-row">
-          <input class="inp" id="traktUser" placeholder="Trakt username (public profile)" value="${esc(store.trakt.username)}">
-          <input class="inp" id="traktCid" placeholder="Trakt Client ID" value="${esc(store.trakt.clientId)}">
-        </div>
-        <div class="field-row">
-          <button class="mini-btn primary" id="traktOAuth" type="button">Connect OAuth (PKCE)</button>
-          <button class="mini-btn" id="traktSync" type="button">Sync username</button>
+          <button class="mini-btn primary" id="traktOAuth" type="button">${store.trakt.token ? 'Reconnect Trakt' : 'Connect with Trakt'}</button>
+          <input class="inp" id="traktUser" placeholder="Or public Trakt username" value="${esc(store.trakt.username)}">
+          <button class="mini-btn" id="traktSync" type="button">Sync</button>
           ${traktOn ? '<button class="mini-btn danger" id="traktDisc" type="button">Disconnect</button>' : ''}
         </div>
-        <p class="hint">For OAuth two-way sync, add <code>${esc(REDIRECT_URI)}</code> to Redirect URIs &amp; CORS Origins in your Trakt app.</p>
       </div>
 
       <div class="tracker-card">
@@ -1194,15 +1292,11 @@ function renderAccountModal() {
           <span class="status-pill ${aniOn ? 'on' : ''}">${store.anilist.token ? 'OAuth connected' : store.anilist.username ? 'Username synced' : 'Not connected'}</span>
         </div>
         <div class="field-row">
-          <input class="inp" id="aniUser" placeholder="AniList username" value="${esc(store.anilist.username)}">
-          <input class="inp" id="aniCid" placeholder="AniList Client ID (for OAuth)" value="${esc(store.anilist.clientId)}">
-        </div>
-        <div class="field-row">
-          <button class="mini-btn primary" id="aniOAuth" type="button">Connect OAuth</button>
-          <button class="mini-btn" id="aniSync" type="button">Sync username</button>
+          <button class="mini-btn primary" id="aniOAuth" type="button">${store.anilist.token ? 'Reconnect AniList' : 'Connect with AniList'}</button>
+          <input class="inp" id="aniUser" placeholder="Or public AniList username" value="${esc(store.anilist.username)}">
+          <button class="mini-btn" id="aniSync" type="button">Sync</button>
           ${aniOn ? '<button class="mini-btn danger" id="aniDisc" type="button">Disconnect</button>' : ''}
         </div>
-        <p class="hint">Redirect URL for <code>anilist.co/settings/apps</code>: <code>${esc(REDIRECT_URI)}</code></p>
       </div>
 
       <div class="tracker-card">
@@ -1211,14 +1305,14 @@ function renderAccountModal() {
           <span class="status-pill ${simklOn ? 'on' : ''}">${simklOn ? 'SIMKL connected' : 'CSV / OAuth'}</span>
         </div>
         <div class="field-row">
-          <input class="inp" id="simklCid" placeholder="SIMKL Client ID (PKCE OAuth)" value="${esc(store.simkl.clientId)}">
-          <button class="mini-btn primary" id="simklOAuth" type="button">Connect SIMKL</button>
+          ${DEFAULT_SIMKL_ID ? '' : `<input class="inp" id="simklCid" placeholder="SIMKL Client ID (PKCE OAuth)" value="${esc(store.simkl.clientId)}">`}
+          <button class="mini-btn primary" id="simklOAuth" type="button">${simklOn ? 'Reconnect SIMKL' : 'Connect SIMKL'}</button>
+          ${simklOn ? '<button class="mini-btn danger" id="simklDisc" type="button">Disconnect</button>' : ''}
           <label class="mini-btn" style="display:inline-flex;align-items:center;cursor:pointer">
             Import Letterboxd CSV
             <input id="lbCsv" type="file" accept=".csv" hidden>
           </label>
         </div>
-        <p class="hint">MyAnimeList (MAL) blocks browser-only CORS OAuth and requires a backend proxy (see Cloudflare Workers hosting option).</p>
       </div>
 
       <div class="tracker-card">
@@ -1234,31 +1328,54 @@ function renderAccountModal() {
           </label>
         </div>
       </div>
-    </div>`;
+    </div>
 
+    <details class="adv">
+      <summary>Advanced: Custom OAuth App IDs</summary>
+      <div class="adv-body">
+        <div class="field-row">
+          <input class="inp" id="traktCid" placeholder="Custom Trakt Client ID" value="${esc(store.trakt.clientId)}">
+          <input class="inp" id="aniCid" placeholder="Custom AniList Client ID" value="${esc(store.anilist.clientId)}">
+          ${DEFAULT_SIMKL_ID ? `<input class="inp" id="simklCid" placeholder="Custom SIMKL Client ID" value="${esc(store.simkl.clientId)}">` : ''}
+        </div>
+        <p class="hint">Redirect URI for self-hosting: <code>${esc(REDIRECT_URI)}</code></p>
+      </div>
+    </details>`;
+
+  const readCid = (id, def) => document.getElementById(id)?.value.trim() || def;
   document.getElementById('closeAcct').onclick = closeAccountModal;
   document.getElementById('saveProf').onclick = () => {
     const n = document.getElementById('profName').value.trim();
     if (!n) return toast('Enter a display name');
     store.user = { name: n };
+    rebuildTrackingSets();
     saveStore();
     renderAccountModal();
+    startFeed(true);
     toast(`Signed in as ${n}`);
   };
   document.getElementById('signOutBtn')?.addEventListener('click', () => {
     store.user = null;
+    store.trakt = { ...store.trakt, username: '', token: '', refresh: '' };
+    store.anilist = { ...store.anilist, username: '', token: '' };
+    store.simkl = { ...store.simkl, token: '' };
+    store.watched = [];
+    store.watchlist = [];
+    store.ratings = {};
+    rebuildTrackingSets();
     saveStore();
     renderAccountModal();
+    startFeed(true);
     toast('Signed out');
   });
   document.getElementById('traktOAuth').onclick = () => {
-    store.trakt.clientId = document.getElementById('traktCid').value.trim();
+    store.trakt.clientId = readCid('traktCid', DEFAULT_TRAKT_ID);
     store.trakt.username = document.getElementById('traktUser').value.trim();
     saveStore();
     startTraktOAuth();
   };
   document.getElementById('traktSync').onclick = async () => {
-    store.trakt.clientId = document.getElementById('traktCid').value.trim();
+    store.trakt.clientId = readCid('traktCid', DEFAULT_TRAKT_ID);
     store.trakt.username = document.getElementById('traktUser').value.trim();
     saveStore();
     await syncTrakt();
@@ -1267,16 +1384,16 @@ function renderAccountModal() {
   };
   document.getElementById('traktDisc')?.addEventListener('click', () => {
     store.trakt.token = ''; store.trakt.refresh = ''; store.trakt.username = '';
-    saveStore(); renderAccountModal();
+    rebuildTrackingSets(); saveStore(); renderAccountModal(); startFeed(true);
   });
   document.getElementById('aniOAuth').onclick = () => {
-    store.anilist.clientId = document.getElementById('aniCid').value.trim();
+    store.anilist.clientId = readCid('aniCid', DEFAULT_ANILIST_ID);
     store.anilist.username = document.getElementById('aniUser').value.trim();
     saveStore();
     startAniListOAuth();
   };
   document.getElementById('aniSync').onclick = async () => {
-    store.anilist.clientId = document.getElementById('aniCid').value.trim();
+    store.anilist.clientId = readCid('aniCid', DEFAULT_ANILIST_ID);
     store.anilist.username = document.getElementById('aniUser').value.trim();
     saveStore();
     await syncAniList();
@@ -1285,13 +1402,17 @@ function renderAccountModal() {
   };
   document.getElementById('aniDisc')?.addEventListener('click', () => {
     store.anilist.token = ''; store.anilist.username = '';
-    saveStore(); renderAccountModal();
+    rebuildTrackingSets(); saveStore(); renderAccountModal(); startFeed(true);
   });
   document.getElementById('simklOAuth').onclick = () => {
-    store.simkl.clientId = document.getElementById('simklCid').value.trim();
+    store.simkl.clientId = readCid('simklCid', DEFAULT_SIMKL_ID);
     saveStore();
     startSimklOAuth();
   };
+  document.getElementById('simklDisc')?.addEventListener('click', () => {
+    store.simkl.token = '';
+    rebuildTrackingSets(); saveStore(); renderAccountModal(); startFeed(true);
+  });
   document.getElementById('lbCsv').onchange = e => importLetterboxdCsv(e.target.files[0]);
   document.getElementById('expJson').onclick = () => {
     navigator.clipboard.writeText(JSON.stringify(store)).then(() => toast('Copied profile backup JSON'));
@@ -1403,7 +1524,7 @@ function setHero(m, full, again) {
 function cardHtml(m, i) {
   const w = watchedSet.has(m.id), wl = watchlistSet.has(m.id);
   const badges = (w || wl) ? `<span class="badges">${w ? `<span class="badge-dot tick" title="Watched">${ICON_TICK}</span>` : ''}${wl ? `<span class="badge-dot wl" title="In Watchlist">${ICON_BOOK}</span>` : ''}</span>` : '';
-  return `<a class="card" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}">
+  return `<a class="card" data-id="${esc(m.id)}" style="--i:${Math.min(i, 12)}" href="${pageUrl(m)}" aria-label="${esc(m.name)}">
     ${badges}
     <span class="quick">
       <button class="qbtn qt ${w ? 'on' : ''}" type="button" title="Toggle watched" aria-label="Toggle watched" data-act="watch" data-type="${m.type}" data-id="${esc(m.id)}">${ICON_TICK}</button>
@@ -1445,32 +1566,40 @@ function updateDock() {
 }
 
 function drawFilters() {
-  chips(document.getElementById('langChips'), Object.entries(LANGS), state.lang, '', k => pick({ lang: k }));
+  const langEntries = Object.entries(LANGS);
+  langEntries.splice(3, 0, ['|']);
+  chips(document.getElementById('langChips'), langEntries, state.lang, '', k => pick({ lang: k }));
   const showGenreBtn = state.lang !== 'picks' && state.lang !== 'library' && !state.q;
-  const sortItems = state.lang === 'picks'
-    ? Object.entries(TYPES).map(([k, v]) => [k, v])
+  const secondary = state.lang === 'picks'
+    ? []
     : state.lang === 'library'
-    ? [...Object.entries(TYPES).map(([k, v]) => [k, v]), ['|'], ['all', 'All Saved'], ['watched', 'Watched'], ['watchlist', 'Watchlist'], ['rated', 'Rated']]
-    : [...Object.entries(TYPES).map(([k, v]) => [k, v]), ['|'], ...SORTS.map(s => [s, s])];
+    ? [['|'], ['all', 'All Saved'], ['watched', 'Watched'], ['watchlist', 'Watchlist'], ['rated', 'Rated']]
+    : [['|'], ...PRIMARY_SORTS.map(s => [s, s])];
   const sortEl = document.getElementById('sortChips');
-  chips(sortEl, sortItems, null, '', k => {
+  sortEl.innerHTML = `<span class="type-seg">${Object.entries(TYPES).map(([k, label]) => `<button class="chip type ${k === state.type ? 'on' : ''}" type="button" data-k="${k}">${label}</button>`).join('')}</span>`
+    + secondary.map(([k, label]) => k === '|' ? '<span class="sep"></span>' : `<button class="chip ${(state.lang === 'library' ? k === state.lib : k === state.sort) ? 'on' : ''}" type="button" data-k="${k}">${label}</button>`).join('');
+  sortEl.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
     if (TYPES[k]) return pick({ type: k });
     if (state.lang === 'library') return pick({ lib: k });
     pick({ sort: k });
   });
   if (showGenreBtn) {
+    const actions = document.createElement('div');
+    actions.className = 'filter-actions';
+    const decadeOn = DECADES.includes(state.sort);
+    const wrap = document.createElement('div');
+    wrap.className = `decade-wrap ${decadeOn ? 'on' : ''}`;
+    wrap.innerHTML = `<select class="decade-sel" aria-label="Filter by decade"><option value="">${decadeOn ? 'All decades' : 'Decade'}</option>${DECADES.map(d => `<option value="${d}"${d === state.sort ? ' selected' : ''}>${d}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+    wrap.querySelector('select').onchange = e => pick({ sort: e.target.value || 'Popular' });
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `chip genres-toggle ${(genresOpen || state.genres.length) ? 'on' : ''}`;
     btn.textContent = state.genres.length ? `Genres (${state.genres.length})` : 'Genres';
     btn.onclick = () => { genresOpen = !genresOpen; drawGenres(); btn.classList.toggle('on', genresOpen || state.genres.length > 0); };
-    sortEl.appendChild(btn);
+    actions.append(wrap, btn);
+    sortEl.appendChild(actions);
   }
-  sortEl.querySelectorAll('.chip:not(.genres-toggle)').forEach(b => {
-    const active = b.dataset.k === state.type || (state.lang === 'library' ? b.dataset.k === state.lib : b.dataset.k === state.sort);
-    b.classList.toggle('on', active);
-    if (TYPES[b.dataset.k]) b.classList.add('type');
-  });
   updateDock();
   drawGenres();
 }
@@ -1778,10 +1907,30 @@ function route() {
   startFeed();
 }
 
+function refreshVisibleTracking() {
+  document.querySelectorAll('.card[data-id]').forEach(card => {
+    const id = card.dataset.id, w = watchedSet.has(id), wl = watchlistSet.has(id);
+    card.querySelector('[data-act="watch"]')?.classList.toggle('on', w);
+    card.querySelector('[data-act="watchlist"]')?.classList.toggle('on', wl);
+    let b = card.querySelector('.badges');
+    if (w || wl) {
+      if (!b) { b = document.createElement('span'); b.className = 'badges'; card.prepend(b); }
+      b.innerHTML = `${w ? `<span class="badge-dot tick" title="Watched">${ICON_TICK}</span>` : ''}${wl ? `<span class="badge-dot wl" title="In Watchlist">${ICON_BOOK}</span>` : ''}`;
+    } else if (b) b.remove();
+  });
+  if (!document.getElementById('browse').hidden && heroMeta) setHero(heroMeta, false, true);
+}
+
 updateAccountUI();
-handleOAuthCallback().finally(() => {
+handleOAuthCallback().catch(() => false).then(didOAuth => {
   addEventListener('hashchange', route);
   route();
+  if (!didOAuth && (store.trakt.token || store.trakt.username || store.anilist.token || store.anilist.username || store.simkl.token)) {
+    Promise.all([syncTrakt(true), syncAniList(true), syncSimkl(true)]).then(() => {
+      refreshVisibleTracking();
+      if (state.lang === 'library') startFeed(true);
+    });
+  }
 });
 </script>
 </body>
