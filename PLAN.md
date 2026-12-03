@@ -93,6 +93,14 @@ Goal: upgrade `buildPicksAndWatched()` in `build.mjs` from simple summed TMDB re
 6. **Optional free-tier LLM final re-ranker (no GPUs)**:
    - Send a compact JSON of your top ~40 recent/highest-rated titles + the top 150 scored candidates from steps 1–4 to a free LLM API (e.g. Gemini API free tier via `GEMINI_API_KEY` secret) to re-order the top 100 and write crisp 1-line reasons — keeping the deterministic scorer as the candidate generator so it can never invent titles or recommend already-watched ones.
 
+## Hosting options (when ready to go beyond static GitHub Pages)
+- **Current (GitHub Pages + GitHub Actions)**: Free, works great for static JSON catalogs (`979` files, `~49 MiB`) and browser-only OAuth (Trakt PKCE, AniList Implicit, SIMKL PKCE, Letterboxd CSV). Limitation: soft 100 GB/month bandwidth, no cross-device user database, no server-side MAL OAuth proxy (MAL blocks browser CORS), and no dynamic per-user Stremio manifests or live Stremio in-app search.
+- **Recommended upgrade — Cloudflare Pages + Pages Functions (Workers) + D1 (SQLite)**:
+  - Free tier: **unlimited static bandwidth**, up to **20,000 files** (<= 25 MiB each), **100,000 Worker requests/day**, **D1 SQLite** (5 GB storage, 5M row reads/day).
+  - Keep `node build.mjs` running daily on **GitHub Actions** (since Cloudflare Pages builds time out at 20 min while our full build takes ~26 min) and deploy `docs/` to Cloudflare Pages via `wrangler pages deploy`.
+  - Enables cross-device user login, server-side MAL OAuth + refresh tokens in D1, dynamic per-user Stremio/Nuvio manifests (`/u/<id>/manifest.json`), in-app Stremio `search=<text>`, and live TMDB custom filter queries without exposing `TMDB_KEY`.
+- **Alternative — Vercel + Supabase** (good if moving to a React/Next.js app, 100 GB/month free Hobby bandwidth, non-commercial only) or **GitHub Pages + standalone Cloudflare Worker** (keep static site on GitHub Pages and call the Worker only for `/api/*` auth/sync and `/u/<id>/manifest.json`).
+
 ## Rules
 - Free hosting only (GitHub Pages + Actions). No servers.
 - Lists only. The add-on serves no streams.
